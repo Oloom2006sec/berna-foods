@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatPounds, giftSavedText } from "../utils/formatPounds";
 import { Link, useParams } from "react-router-dom";
 
 import ProductCard from "../components/ProductCard";
@@ -698,6 +699,7 @@ export default function ProductDetails() {
                 {otherGiftVariant?.weight
                   ? ` (على عبوة ${otherGiftVariant.weight})`
                   : ""}
+                {giftSavedText(detailsGiftOffer, selectedGift ? selectedVariant : otherGiftVariant)}
               </button>
             )}
 
@@ -706,17 +708,20 @@ export default function ProductDetails() {
                 promotion ? (
                   <>
                     <del>
-                      {(promotion.originalPrice * quantity).toFixed(2)} ج.م
+                      {formatPounds(promotion.originalPrice * quantity)} ج.م
                     </del>
                     <strong>
-                      {(promotion.price * quantity).toFixed(2)} ج.م
+                      {formatPounds(promotion.price * quantity)} ج.م
                     </strong>
                     <span className="product-promo-badge">
                       {promotion.label} · خصم {promotion.discountPercent}%
                     </span>
+                    <span className="saved-amount">
+                      وفّرت {formatPounds((promotion.originalPrice - promotion.price) * quantity)} ج.م
+                    </span>
                   </>
                 ) : (
-                  `${(Number(selectedVariant.price) * quantity).toFixed(2)} ج.م`
+                  `${formatPounds(Number(selectedVariant.price) * quantity)} ج.م`
                 )
               ) : "—"}
             </div>

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { useCart } from "../context/CartContext";
+import { formatPounds } from "../utils/formatPounds";
 
 export default function CartDrawer({ onClose }) {
   const {
@@ -13,7 +14,7 @@ export default function CartDrawer({ onClose }) {
   } = useCart();
 
   function formatPrice(value) {
-    return Number(value || 0).toFixed(2);
+    return formatPounds(value);
   }
 
   function getItemKey(item) {
@@ -195,7 +196,21 @@ export default function CartDrawer({ onClose }) {
                       </small>
                       {item.promotionLabel && (
                         <small className="cart-promotion-label">
-                          {item.promotionLabel} ({item.discountPercent}%)
+                          {item.promotionLabel}
+                          {item.giftQuantity > 0
+                            ? ` · وفّرت ${formatPrice(
+                                Number(item.giftQuantity) *
+                                  Number(item.originalPrice || item.price || 0)
+                              )} ج.م`
+                            : ` (${item.discountPercent}%)${
+                                Number(item.originalPrice) > Number(item.price)
+                                  ? ` · وفّرت ${formatPounds(
+                                      (Number(item.originalPrice) -
+                                        Number(item.price)) *
+                                        Number(item.quantity)
+                                    )} ج.م`
+                                  : ""
+                              }`}
                         </small>
                       )}
 

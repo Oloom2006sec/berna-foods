@@ -10,6 +10,7 @@ import { getPromotionPricing } from "../utils/promotionPricing";
 import { useStoreSettings } from "../context/StoreSettingsContext";
 import CartAddedActions from "./CartAddedActions";
 import ProductPopularityBadge from "./ProductPopularityBadge";
+import { formatPounds, giftSavedText } from "../utils/formatPounds";
 
 function buildWishlistItem(product) {
   const variants =
@@ -350,6 +351,7 @@ export default function ProductCard({ product }) {
         >
           🎁 اشترِ {giftOffer.buyQty} واحصل على {giftOffer.freeQty} مجانًا
           {giftWeightNote ? ` (عبوة ${giftWeightNote})` : ""}
+          {giftSavedText(giftOffer, selectedGift ? selectedVariant : otherGiftVariant)}
         </button>
       )}
       <ProductPopularityBadge
@@ -440,17 +442,20 @@ export default function ProductCard({ product }) {
               promotion ? (
                 <>
                   <del>
-                    {(promotion.originalPrice * quantity).toFixed(2)} ج.م
+                    {formatPounds(promotion.originalPrice * quantity)} ج.م
                   </del>
                   <strong>
-                    {(promotion.price * quantity).toFixed(2)} ج.م
+                    {formatPounds(promotion.price * quantity)} ج.م
                   </strong>
                   <span className="product-promo-badge">
                     -{promotion.discountPercent}%
                   </span>
+                  <span className="saved-amount">
+                    وفّرت {formatPounds((promotion.originalPrice - promotion.price) * quantity)} ج.م
+                  </span>
                 </>
               ) : (
-                `${(Number(selectedVariant.price) * quantity).toFixed(2)} ج.م`
+                `${formatPounds(Number(selectedVariant.price) * quantity)} ج.م`
               )
             ) : "—"}
           </div>

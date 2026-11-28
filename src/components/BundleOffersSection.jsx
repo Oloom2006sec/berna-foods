@@ -19,7 +19,7 @@ function getLocalDate() {
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString("ar-EG", {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   });
 }
@@ -229,6 +229,11 @@ export default function BundleOffersSection({ bundles = [] }) {
                   <div className="bundle-offer-prices">
                     <del>{formatMoney(regularTotal)} ج.م</del>
                     <strong>{formatMoney(bundle.bundlePrice)} ج.م</strong>
+                    {regularTotal > Number(bundle.bundlePrice) && (
+                      <span className="saved-amount">
+                        وفّرت {formatMoney(regularTotal - Number(bundle.bundlePrice))} ج.م
+                      </span>
+                    )}
                   </div>
                   {addedBundleId === bundle.id ? (
                     <CartAddedActions
