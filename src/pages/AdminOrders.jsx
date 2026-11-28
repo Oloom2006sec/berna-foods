@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  getOrders,
+  getAllOrders,
   updateOrderStatus,
   updateDepositStatus,
 } from "../services/orderService";
@@ -30,11 +30,27 @@ const receiptLabels = {
   rejected: "تم رفض الإيصال",
 };
 
+const TRASH_RETENTION_DAYS = 30;
+// Trashed orders older than the retention period are removed for good when the
+// orders page loads. Set to false to keep them until "empty trash".
+const TRASH_AUTO_PURGE = true;
+
+function getTrashDaysLeft(order) {
+  const deletedAt = new Date(order.deleted_at).getTime();
+  if (!Number.isFinite(deletedAt)) return TRASH_RETENTION_DAYS;
+  const elapsedDays = (Date.now() - deletedAt) / 86400000;
+  return Math.ceil(TRASH_RETENTION_DAYS - elapsedDays);
+}
+
 export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [processingOrder, setProcessingOrder] = useState("");
+  const [selectedOrders, setSelectedOrders] = useState([]);
+  const [trashedOrders, setTrashedOrders] = useState([]);
+  const [view, setView] = useState("orders");
+  const [deleting, setDeleting] = useState(false);
 
   // ================= SEARCH & FILTERS =================
 
@@ -47,9 +63,29 @@ export default function AdminOrders() {
       setLoading(true);
       setError("");
 
-      const data = await getOrders();
-
-      setOrders(Array.isArray(data) ? data : []);
+      const data = await getAllOrders();
+      const all = Array.isArray(data) ? data : [];
+      const expired = all.filter(
+        (order) =>
+          order.deleted_at &&
+          getTrashDaysLeft(order) <= 0
+      );
+      let kept = all;
+      if (TRASH_AUTO_PURGE && expired.length > 0) {
+        // Only rows that have been in the trash for the full retention period.
+        const { data: purged, error: purgeError } = await supabase
+          .from("orders")
+          .delete()
+          .in("order_number", expired.map((order) => order.order_number))
+          .not("deleted_at", "is", null)
+          .select("order_number");
+        if (!purgeError && Array.isArray(purged)) {
+          const gone = new Set(purged.map((row) => row.order_number));
+          kept = all.filter((order) => !gone.has(order.order_number));
+        }
+      }
+      setOrders(kept.filter((order) => !order.deleted_at));
+      setTrashedOrders(kept.filter((order) => order.deleted_at));
     } catch (error) {
       console.error("Load orders error:", error);
 
@@ -276,6 +312,116 @@ export default function AdminOrders() {
     }
   }
 
+  // ================= DELETE ORDERS (always asks first) =================
+  function toggleSelected(orderNumber) {
+    setSelectedOrders((current) =>
+      current.includes(orderNumber)
+        ? current.filter((value) => value !== orderNumber)
+        : [...current, orderNumber]
+    );
+  }
+
+  // Move to trash (soft delete): the order can be restored for 30 days.
+  async function deleteOrders(targets) {
+    if (!targets.length || deleting) return;
+    const preview = targets
+      .slice(0, 10)
+      .map((order) => `${order.order_number} - ${order.customer_name || "بدون اسم"}`)
+      .join("\n");
+    const more = targets.length > 10 ? `\n... و ${targets.length - 10} طلب آخر` : "";
+    const confirmed = window.confirm(
+      `نقل ${targets.length} طلب إلى السلة؟\nتقدر ترجعه خلال ${TRASH_RETENTION_DAYS} يوم.\n\n${preview}${more}`
+    );
+    if (!confirmed) return;
+    await runTrashChange(
+      targets,
+      { deleted_at: new Date().toISOString() },
+      "تعذر نقل الطلبات إلى السلة. تأكد إنك شغلت إعداد Supabase (عمود deleted_at)."
+    );
+    setSelectedOrders([]);
+  }
+
+  async function restoreOrders(targets) {
+    if (!targets.length || deleting) return;
+    await runTrashChange(
+      targets,
+      { deleted_at: null },
+      "تعذر استرجاع الطلبات."
+    );
+  }
+
+  async function runTrashChange(targets, changes, failMessage) {
+    try {
+      setDeleting(true);
+      const numbers = targets.map((order) => order.order_number);
+      const { data, error } = await supabase
+        .from("orders")
+        .update(changes)
+        .in("order_number", numbers)
+        .select("order_number");
+      if (error) {
+        console.error("Trash change error:", error);
+        throw new Error(failMessage);
+      }
+      const changedCount = Array.isArray(data) ? data.length : 0;
+      if (changedCount < numbers.length) {
+        throw new Error(
+          changedCount === 0
+            ? failMessage
+            : `تم ${changedCount} من ${numbers.length} فقط.`
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      alert(error?.message || failMessage);
+    } finally {
+      setDeleting(false);
+      await loadOrders();
+    }
+  }
+
+  // Permanent delete: only from the trash, always asks first.
+  async function deleteForever(targets) {
+    if (!targets.length || deleting) return;
+    const preview = targets
+      .slice(0, 10)
+      .map((order) => `${order.order_number} - ${order.customer_name || "بدون اسم"}`)
+      .join("\n");
+    const more = targets.length > 10 ? `\n... و ${targets.length - 10} طلب آخر` : "";
+    const confirmed = window.confirm(
+      `حذف ${targets.length} طلب نهائيًا من السلة؟\nلا يمكن التراجع.\n\n${preview}${more}`
+    );
+    if (!confirmed) return;
+    try {
+      setDeleting(true);
+      const numbers = targets.map((order) => order.order_number);
+      const { data, error } = await supabase
+        .from("orders")
+        .delete()
+        .in("order_number", numbers)
+        .not("deleted_at", "is", null)
+        .select("order_number");
+      if (error) {
+        console.error("Delete forever error:", error);
+        throw new Error("تعذر الحذف النهائي.");
+      }
+      const deletedCount = Array.isArray(data) ? data.length : 0;
+      if (deletedCount < numbers.length) {
+        throw new Error(
+          deletedCount === 0
+            ? "لم يتم حذف أي طلب. غالبًا صلاحية الحذف غير مفعلة في Supabase."
+            : `تم حذف ${deletedCount} من ${numbers.length} فقط.`
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      alert(error?.message || "تعذر الحذف النهائي.");
+    } finally {
+      setDeleting(false);
+      await loadOrders();
+    }
+  }
+
   // ================= REJECT RECEIPT =================
 
   async function handleRejectReceipt(order) {
@@ -443,6 +589,105 @@ export default function AdminOrders() {
     );
   }
 
+  // ================= TRASH VIEW =================
+  if (view === "trash") {
+    return (
+      <main
+        className="admin-orders-page compact-admin-orders"
+        dir="rtl"
+      >
+        <div className="container">
+          <div className="orders-view-tabs">
+            <button
+              type="button"
+              className="orders-view-tab"
+              onClick={() => setView("orders")}
+            >
+              الطلبات ({orders.length})
+            </button>
+            <button type="button" className="orders-view-tab active">
+              🗑 السلة ({trashedOrders.length})
+            </button>
+          </div>
+
+          <div className="orders-page-header">
+            <div>
+              <h1>سلة المحذوفات</h1>
+              <p>
+                الطلبات هنا مخفية من القائمة والإحصائيات. تتمسح نهائيًا بعد{" "}
+                {TRASH_RETENTION_DAYS} يوم.
+              </p>
+            </div>
+            {trashedOrders.length > 0 && (
+              <div className="orders-page-actions">
+                <button
+                  type="button"
+                  className="order-delete-btn"
+                  disabled={deleting}
+                  onClick={() => deleteForever(trashedOrders)}
+                >
+                  إفراغ السلة
+                </button>
+              </div>
+            )}
+          </div>
+
+          {error && <div className="admin-empty"><p>{error}</p></div>}
+
+          {trashedOrders.length === 0 ? (
+            <div className="admin-empty">
+              <div>🗑</div>
+              <h2>السلة فاضية</h2>
+            </div>
+          ) : (
+            <div className="admin-orders-compact">
+              {trashedOrders.map((order) => (
+                <article
+                  className="admin-order-card-compact"
+                  key={order.order_number}
+                >
+                  <div className="order-compact-top">
+                    <div className="order-identity">
+                      <span className="order-number">{order.order_number}</span>
+                      <span className="order-date">
+                        {order.customer_name || "بدون اسم"} ·{" "}
+                        {formatPrice(order.total)} ج.م
+                      </span>
+                    </div>
+                    <div className="order-top-right">
+                      <span className="order-date">
+                        اتحذف {formatDate(order.deleted_at)} · باقي{" "}
+                        {Math.max(0, getTrashDaysLeft(order))} يوم
+                      </span>
+                    </div>
+                  </div>
+                  <div className="order-delete-row">
+                    <button
+                      type="button"
+                      className="orders-refresh-btn"
+                      disabled={deleting}
+                      onClick={() => restoreOrders([order])}
+                    >
+                      ↩ استرجاع
+                    </button>
+                    <button
+                      type="button"
+                      className="order-delete-btn"
+                      disabled={deleting}
+                      onClick={() => deleteForever([order])}
+                    >
+                      حذف نهائي
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main
       className="admin-orders-page compact-admin-orders"
@@ -451,6 +696,19 @@ export default function AdminOrders() {
       <div className="container">
 
         {/* ================= PAGE HEADER ================= */}
+
+        <div className="orders-view-tabs">
+          <button type="button" className="orders-view-tab active">
+            الطلبات ({orders.length})
+          </button>
+          <button
+            type="button"
+            className="orders-view-tab"
+            onClick={() => setView("trash")}
+          >
+            🗑 السلة ({trashedOrders.length})
+          </button>
+        </div>
 
         <div className="orders-page-header">
 
@@ -652,6 +910,34 @@ export default function AdminOrders() {
 
         </div>
 
+        {selectedOrders.length > 0 && (
+          <div className="orders-bulk-bar">
+            <span>تم تحديد {selectedOrders.length} طلب</span>
+            <button
+              type="button"
+              className="order-delete-btn"
+              disabled={deleting}
+              onClick={() =>
+                deleteOrders(
+                  orders.filter((order) =>
+                    selectedOrders.includes(order.order_number)
+                  )
+                )
+              }
+            >
+              {deleting ? "جاري النقل..." : "🗑 نقل المحدد للسلة"}
+            </button>
+            <button
+              type="button"
+              className="orders-clear-filters-btn"
+              disabled={deleting}
+              onClick={() => setSelectedOrders([])}
+            >
+              إلغاء التحديد
+            </button>
+          </div>
+        )}
+
         {/* ================= EMPTY ================= */}
 
         {!orders.length ? (
@@ -744,6 +1030,13 @@ export default function AdminOrders() {
                   <div className="order-compact-top">
 
                     <div className="order-identity">
+                      <input
+                        type="checkbox"
+                        className="order-select-checkbox"
+                        aria-label={`تحديد الطلب ${order.order_number}`}
+                        checked={selectedOrders.includes(order.order_number)}
+                        onChange={() => toggleSelected(order.order_number)}
+                      />
 
                       <span className="order-number">
                         {order.order_number}
@@ -1266,6 +1559,16 @@ export default function AdminOrders() {
 
                   </div>
 
+                  <div className="order-delete-row">
+                    <button
+                      type="button"
+                      className="order-delete-btn"
+                      disabled={deleting || isProcessing}
+                      onClick={() => deleteOrders([order])}
+                    >
+                      🗑 نقل للسلة
+                    </button>
+                  </div>
                 </article>
               );
             })}

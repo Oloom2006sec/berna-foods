@@ -320,7 +320,9 @@ export async function createOrder(orderData) {
   ==========================================
 */
 
-export async function getOrders() {
+// Every order, including trashed ones (deleted_at set). The admin orders page
+// splits them; everything else uses getOrders() which hides the trash.
+export async function getAllOrders() {
   const {
     data,
     error,
@@ -344,6 +346,12 @@ export async function getOrders() {
   }
 
   return data || [];
+}
+
+// Orders that are not in the trash (used by the dashboard and the orders list).
+export async function getOrders() {
+  const all = await getAllOrders();
+  return all.filter((order) => !order.deleted_at);
 }
 
 /*
