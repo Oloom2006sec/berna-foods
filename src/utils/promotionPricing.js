@@ -10,6 +10,16 @@ export function setProductOffers(offers) {
   activeProductOffers = Array.isArray(offers) ? offers : productOffers;
 }
 
+// Discounted prices are whole pounds: nearest pound, but never below the
+// minimum offer price (round up to the next pound if nearest would go under it).
+function roundWholePrice(value, minimumPrice) {
+  let whole = Math.round(Number(value) + 1e-9);
+  if (Number.isFinite(minimumPrice) && minimumPrice > 0 && whole < minimumPrice) {
+    whole = Math.ceil(minimumPrice - 1e-9);
+  }
+  return whole;
+}
+
 function roundMoney(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 }
@@ -88,10 +98,14 @@ export function getPromotionPricing(
 
   const discountedPrice = originalPrice * (1 - requestedDiscountPercent / 100);
   const minimumPrice = Number(minOfferPrice);
-  const price = roundMoney(
-    Number.isFinite(minimumPrice) && minimumPrice > 0
-      ? Math.min(originalPrice, Math.max(minimumPrice, discountedPrice))
-      : discountedPrice
+  const price = Math.min(
+    roundMoney(originalPrice),
+    roundWholePrice(
+      Number.isFinite(minimumPrice) && minimumPrice > 0
+        ? Math.min(originalPrice, Math.max(minimumPrice, discountedPrice))
+        : discountedPrice,
+      minimumPrice
+    )
   );
   const discountPercent = Math.round(
     ((originalPrice - price) / originalPrice) * 100

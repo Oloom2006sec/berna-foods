@@ -11,6 +11,7 @@ import { products as catalogProducts } from "../data/products";
 import BundleCompositionImage from "./BundleCompositionImage";
 import CartAddedActions from "./CartAddedActions";
 import ProductPopularityBadge from "./ProductPopularityBadge";
+import { formatPounds, giftSavedText } from "../utils/formatPounds";
 
 function getLocalDate() {
   const date = new Date();
@@ -22,7 +23,7 @@ function getLocalDate() {
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString("ar-EG", {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   });
 }
@@ -261,6 +262,11 @@ export default function PromoFlashShowcase({ offers = [], bundles = [] }) {
                 <strong>{bundle.name}</strong>
                 <del>{formatMoney(regularBundleTotal)} ج.م</del>
                 <b>{formatMoney(bundle.bundlePrice)} ج.م</b>
+                {regularBundleTotal > Number(bundle.bundlePrice) && (
+                  <span className="saved-amount">
+                    وفّرت {formatMoney(regularBundleTotal - Number(bundle.bundlePrice))} ج.م
+                  </span>
+                )}
                 <small>
                   {bundleProducts
                     .map(
@@ -386,8 +392,11 @@ function ProductSlide({
           <strong>{product.name}</strong>
           {promotion && (
             <>
-              <del>{promotion.originalPrice.toFixed(2)} ج.م</del>
-              <b>{promotion.price.toFixed(2)} ج.م</b>
+              <del>{formatPounds(promotion.originalPrice)} ج.م</del>
+              <b>{formatPounds(promotion.price)} ج.م</b>
+              <span className="saved-amount">
+                وفّرت {formatPounds(promotion.originalPrice - promotion.price)} ج.م
+              </span>
             </>
           )}
         </span>
@@ -400,6 +409,7 @@ function ProductSlide({
         >
           🎁 اشترِ {giftOffer.buyQty} واحصل على {giftOffer.freeQty} مجانًا
           {giftVariant.weight ? ` (عبوة ${giftVariant.weight})` : ""}
+          {giftSavedText(giftOffer, giftVariant)}
         </button>
       )}
       {added ? (

@@ -4,6 +4,7 @@ import {
   useState,
 } from "react";
 
+import { formatPounds } from "../utils/formatPounds";
 import {
   Link,
   useSearchParams,
@@ -306,9 +307,7 @@ export default function OrderTracking() {
   */
 
   function formatPrice(value) {
-    return Number(
-      value || 0
-    ).toFixed(2);
+    return formatPounds(value);
   }
 
   /*

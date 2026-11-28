@@ -12,6 +12,7 @@ import {
 
 
 
+import { formatPounds } from "../utils/formatPounds";
 import { Link } from "react-router-dom";
 
 
@@ -284,7 +285,9 @@ export default function Checkout() {
             Number(item.originalPrice || item.price || 0) -
               Number(item.price || 0)
           ) *
-            Number(item.quantity || 0),
+            Number(item.quantity || 0) +
+          Number(item.giftQuantity || 0) *
+            Number(item.originalPrice || item.price || 0),
         0
       ),
     [cart]
@@ -396,18 +399,8 @@ export default function Checkout() {
 
 
 
-  function formatPrice(
-
-    value
-
-  ) {
-
-    return Number(
-
-      value || 0
-
-    ).toFixed(2);
-
+  function formatPrice(value) {
+    return formatPounds(value);
   }
 
 
@@ -2638,13 +2631,24 @@ return (
                           {item.promotionLabel && !item.giftQuantity && (
                             <small className="checkout-promotion-label">
                               {item.promotionLabel} · {item.discountPercent}%
+                              {Number(item.originalPrice) > Number(item.price)
+                                ? ` · وفّرت ${formatPounds(
+                                    (Number(item.originalPrice) - Number(item.price)) *
+                                      Number(item.quantity)
+                                  )} ${STORE_CONFIG.currency}`
+                                : ""}
                             </small>
                           )}
 
                           {item.giftQuantity > 0 && (
                             <small className="checkout-gift-line">
                               🎁 {item.promotionLabel} · هدية: {item.giftQuantity} × {item.name}
-                              {item.weight ? ` (${item.weight})` : ""} — مجانًا (0 {STORE_CONFIG.currency})
+                              {item.weight ? ` (${item.weight})` : ""} — مجانًا (0 {STORE_CONFIG.currency}) · وفّرت{" "}
+                              {formatPounds(
+                                Number(item.giftQuantity) *
+                                  Number(item.originalPrice || item.price || 0)
+                              )}{" "}
+                              {STORE_CONFIG.currency}
                             </small>
                           )}
 
@@ -2858,7 +2862,7 @@ return (
 
                 {promoSavings > 0 && (
                   <div className="checkout-promo-savings">
-                    <span>إجمالي الخصم</span>
+                    <span>وفّرت</span>
                     <strong>
                       −{formatPrice(promoSavings)}{" "}
                       {STORE_CONFIG.currency}

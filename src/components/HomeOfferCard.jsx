@@ -5,6 +5,7 @@ import { getBestPromotionVariant } from "../utils/promotionPricing";
 import { getGiftOfferForSku, openCartDrawer } from "../utils/giftOffers";
 import { useCart } from "../context/CartContext";
 import ProductPopularityBadge from "./ProductPopularityBadge";
+import { formatPounds, giftSavedText } from "../utils/formatPounds";
 
 export default function HomeOfferCard({ product, discountPercent }) {
   const { addToCart } = useCart();
@@ -76,8 +77,11 @@ export default function HomeOfferCard({ product, discountPercent }) {
         )}
         <small className="home-offer-weight">الخصم على عبوة {variant.weight}</small>
         <div className="home-offer-price">
-          <del>{promotion.originalPrice.toFixed(2)} ج.م</del>
-          <strong>{promotion.price.toFixed(2)} ج.م</strong>
+          <del>{formatPounds(promotion.originalPrice)} ج.م</del>
+          <strong>{formatPounds(promotion.price)} ج.م</strong>
+          <span className="saved-amount">
+            وفّرت {formatPounds(promotion.originalPrice - promotion.price)} ج.م
+          </span>
         </div>
         {giftOffer && (
           <button
@@ -87,6 +91,7 @@ export default function HomeOfferCard({ product, discountPercent }) {
           >
             🎁 اشترِ {giftOffer.buyQty} واحصل على {giftOffer.freeQty} مجانًا
             {giftVariant.weight ? ` (عبوة ${giftVariant.weight})` : ""}
+            {giftSavedText(giftOffer, giftVariant)}
           </button>
         )}
         <Link className="home-offer-action" to={`/products/${product.id}`}>

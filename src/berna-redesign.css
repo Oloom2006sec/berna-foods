@@ -2950,3 +2950,13 @@ button.bundle-offer-gift-badge::first-letter {
   font-size: 1.8em;
   line-height: 0.75;
 }
+
+/* "وفّرت X ج.م" saving line (cards, hero, details, bundles) */
+.saved-amount {
+  display: block;
+  color: #1f7a3d;
+  font-weight: 800;
+  font-size: 0.85em;
+  margin-top: 2px;
+  background: none;
+}
