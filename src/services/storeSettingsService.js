@@ -238,9 +238,12 @@ function validateSettings(settings) {
               )
             : NaN
           : Number(bundle.discountPercent);
-      const bundlePrice = roundMoney(
+      // Unrounded price is used for the floor checks; the stored/shown price
+      // is a whole pound (see below).
+      const rawBundlePrice = roundMoney(
         regularBundlePrice * (1 - discountPercent / 100)
       );
+      let floorTotal = minimumBundlePrice;
       const channel = bundle.channel || "أفراد";
       const status =
         bundle.status || (bundle.enabled ? "active" : "draft");
@@ -271,14 +274,15 @@ function validateSettings(settings) {
         const giftMin = roundMoney(
           priceBySku.get(giftSku).minOfferPrice * giftQuantity
         );
-        if (bundlePrice < roundMoney(minimumBundlePrice + giftMin)) {
+        floorTotal = roundMoney(minimumBundlePrice + giftMin);
+        if (rawBundlePrice < floorTotal) {
           throw new Error(
             `سعر المجموعة "${bundle.name}" مع الهدية أقل من مجموع الحدود الدنيا (${roundMoney(minimumBundlePrice + giftMin).toFixed(2)} ج.م).`
           );
         }
       }
 
-      if (bundlePrice < minimumBundlePrice) {
+      if (rawBundlePrice < minimumBundlePrice) {
         throw new Error(
           `سعر المجموعة "${bundle.name}" أقل من مجموع الحدود الدنيا المعتمدة (${minimumBundlePrice.toFixed(2)} ج.م).`
         );
@@ -305,6 +309,13 @@ function validateSettings(settings) {
         );
       }
 
+      // Whole pounds: nearest, never below the floor (incl. gift cost), never
+      // above the regular total.
+      let bundlePrice = Math.round(rawBundlePrice + 1e-9);
+      if (bundlePrice < floorTotal) {
+        bundlePrice = Math.ceil(floorTotal - 1e-9);
+      }
+      bundlePrice = Math.min(bundlePrice, Math.ceil(regularBundlePrice));
       return {
         id: String(bundle.id),
         name: bundle.name.trim(),

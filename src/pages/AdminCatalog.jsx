@@ -148,14 +148,20 @@ function AdminCatalogEditor({ settings, settingsError, saveSettings }) {
     const regularPrice = roundMoney(totals.regular);
     const minimumPrice = roundMoney(totals.minimum);
     const requestedDiscount = Number(discountPercent) || 0;
-    const bundlePrice = roundMoney(
+    const rawPrice = roundMoney(
       regularPrice * (1 - requestedDiscount / 100)
+    );
+    // Shown/saved price is a whole pound, never below the minimum.
+    const bundlePrice = Math.min(
+      Math.ceil(regularPrice),
+      Math.max(Math.round(rawPrice + 1e-9), Math.ceil(minimumPrice - 1e-9))
     );
 
     return {
       regularPrice,
       minimumPrice,
       bundlePrice,
+      rawPrice,
       discountAmount: roundMoney(regularPrice - bundlePrice),
       maxDiscountPercent:
         regularPrice > 0
@@ -322,7 +328,7 @@ function AdminCatalogEditor({ settings, settingsError, saveSettings }) {
       !Number.isInteger(discountPercent) ||
       discountPercent < 0 ||
       discountPercent > totals.maxDiscountPercent ||
-      totals.bundlePrice < totals.minimumPrice
+      totals.rawPrice < totals.minimumPrice
     ) {
       setSaveError(
         `نسبة الخصم يجب ألا تتجاوز ${totals.maxDiscountPercent}% حتى لا يقل سعر المجموعة عن الحد الأدنى المعتمد.`
@@ -338,7 +344,7 @@ function AdminCatalogEditor({ settings, settingsError, saveSettings }) {
       if (
         !Number.isInteger(giftQuantity) ||
         giftQuantity < 1 ||
-        totals.bundlePrice < totals.minimumPrice + giftMin
+        totals.rawPrice < totals.minimumPrice + giftMin
       ) {
         setSaveError(
           "هدية المجموعة تكسر الحد الأدنى: قلل خصم المجموعة أو كمية الهدية."
