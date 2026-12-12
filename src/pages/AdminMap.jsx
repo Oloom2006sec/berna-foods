@@ -28,6 +28,7 @@ function downloadCsv(rows, groups, govNames) {
     "التليفون",
     "خط العرض",
     "خط الطول",
+    "المصدر",
   ];
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = [head.map(esc).join(",")];
@@ -43,6 +44,7 @@ function downloadCsv(rows, groups, govNames) {
         p[4],
         p[5],
         p[6],
+        "Overture Maps Places 2026-11-18.0",
       ]
         .map(esc)
         .join(",")
@@ -54,7 +56,7 @@ function downloadCsv(rows, groups, govNames) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "berna-distribution-places.csv";
+  link.download = "berna-potential-places.csv";
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -298,8 +300,8 @@ function MapView({ payload }) {
           <div>
             <h1>خريطة التوزيع</h1>
             <p>
-              {fmt(total)} مكان في {govOptions.length} محافظة، منهم {fmt(coreTotal)}{" "}
-              أساسي لبيع العسل. اختار محافظة أو نوع المكان، أو دوّر بالاسم.
+              {fmt(total)} مكان محتمل للتوزيع في {govOptions.length} محافظة، منهم{" "}
+              {fmt(coreTotal)} أساسي. دي أماكن محتملة من قواعد بيانات مفتوحة، مش موزعين مؤكدين. اختار محافظة أو نوع المكان، أو دوّر بالاسم.
             </p>
           </div>
           <button
@@ -409,7 +411,7 @@ function MapView({ payload }) {
         </div>
 
         <p className="admin-map-status">
-          الظاهر <b>{fmt(filtered.length)}</b> من {fmt(total)} مكان، فيهم{" "}
+          الظاهر <b>{fmt(filtered.length)}</b> من {fmt(total)} مكان محتمل، فيهم{" "}
           {fmt(coreShown)} أساسي
           {gov !== -1 ? ` — ${govNames[gov]}` : ""}. النقطة الكبيرة الغامقة = مكان
           أساسي، الصغيرة الباهتة = ثانوي (صيدلية أو مول أو مخبز).
@@ -468,15 +470,44 @@ function MapView({ payload }) {
           </div>
         ) : (
           <p className="admin-map-hint">
-            دوس على أي نقطة تشوف اسم المحل ونوعه وتليفونه.
+            دوس على أي نقطة تشوف اسم المحل ونوعه وتليفونه. المكان المحتمل مش موزّع مؤكد لحد ما يتكلم معاه حد.
           </p>
         )}
 
         <p className="admin-map-note">
-          البيانات من Overture Maps بس (من غير OpenStreetMap)، فهي تغطية مش حصر:
-          القاهرة والجيزة والإسكندرية فيهم بيانات أكتر من الصعيد وسيناء. الصيدليات
-          مش فرص توزيع. مفيش تحقق إن المحل شغال أو بيبيع عسل.
+          دي أماكن محتملة للتوزيع من قواعد بيانات مفتوحة، مش موزعين مؤكدين ومش
+          عملاء: مفيش تحقق إن المحل شغال أو بيبيع عسل، ومفيش بيانات مبيعات.
+          الأماكن من طبقة Overture Places بس (من غير طبقة OpenStreetMap للأماكن)،
+          فهي تغطية مش حصر: القاهرة والجيزة والإسكندرية فيهم بيانات أكتر من الصعيد
+          وسيناء. الصيدليات مش فرص توزيع.
         </p>
+
+        <div className="admin-map-attr">
+          <b>المصدر والتراخيص</b>
+          <ul>
+            <li>
+              الأماكن: Overture Maps Places، إصدار 2026-11-18.0. مكوّناتها بتراخيص
+              مختلفة: بيانات من Meta وMicrosoft وPinMeTo وKrick وRenderSEO وDAC
+              وBrightQuery وBirdeye وUberall وOpenTravel (CDLA Permissive 2.0)،
+              وFoursquare (Apache 2.0 — Copyright 2024 Foursquare Labs, Inc. All
+              rights reserved، مع NOTICE الخاص بيهم)، وAllThePlaces (CC0 1.0).
+            </li>
+            <li>
+              حدود المحافظات: طبقة Overture Divisions، ترخيصها ODbL وفيها
+              © OpenStreetMap contributors وgeoBoundaries (CC BY 4.0).
+            </li>
+            <li>
+              التفاصيل الكاملة للإسناد:{" "}
+              <a
+                href="https://docs.overturemaps.org/attribution/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                docs.overturemaps.org/attribution
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
     </main>
   );

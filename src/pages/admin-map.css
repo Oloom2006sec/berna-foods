@@ -269,3 +269,34 @@
     flex: 0 0 auto;
   }
 }
+
+.admin-map-attr {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid #eee5d8;
+  border-radius: 14px;
+  background: #fdfbf7;
+  color: #6a6153;
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+.admin-map-attr b {
+  display: block;
+  margin-bottom: 6px;
+  color: #554c40;
+  font-size: 12.5px;
+}
+
+.admin-map-attr ul {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.admin-map-attr li + li {
+  margin-top: 4px;
+}
+
+.admin-map-attr a {
+  color: #8b681b;
+}
