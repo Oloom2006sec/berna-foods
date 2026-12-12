@@ -64,6 +64,13 @@ export default function AdminHeader() {
           </Link>
 
           <Link
+            to="/admin/map"
+            className="admin-nav-link"
+          >
+            🗺️ خريطة التوزيع
+          </Link>
+
+          <Link
             to="/track-order"
             className="admin-nav-link"
           >

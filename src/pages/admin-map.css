@@ -1,0 +1,271 @@
+.admin-map-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.admin-map-head h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  color: #2f2a22;
+}
+
+.admin-map-head p {
+  margin: 0;
+  max-width: 720px;
+  color: #6a6153;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.admin-map-export {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #e8dfd1;
+  border-radius: 10px;
+  background: #fff;
+  color: #554c40;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-map-export:hover:not(:disabled) {
+  border-color: #bd850e;
+  background: #fffaf0;
+}
+
+.admin-map-export:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-map-filters {
+  margin-bottom: 16px;
+  padding: 18px;
+  border: 1px solid #eee5d8;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.admin-map-search {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.admin-map-search span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7a7161;
+}
+
+.admin-map-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #e8dfd1;
+  border-radius: 10px;
+  background: #fdfbf7;
+  color: #3b352c;
+  font: inherit;
+  font-size: 14px;
+}
+
+.admin-map-search input:focus {
+  outline: none;
+  border-color: #bd850e;
+  background: #fff;
+}
+
+.admin-map-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-map-chips + .admin-map-chips {
+  margin-top: 10px;
+}
+
+.admin-map-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #e8dfd1;
+  border-radius: 999px;
+  background: #fdfbf7;
+  color: #554c40;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-map-chip:hover {
+  border-color: #d9b877;
+  background: #fffaf0;
+}
+
+.admin-map-chip.is-on {
+  border-color: #bd850e;
+  background: #fdf3dd;
+  color: #6f5209;
+  font-weight: 700;
+}
+
+.admin-map-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.admin-map-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1ece2;
+  color: #7a7161;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-map-chip.is-on .admin-map-count {
+  background: #fff;
+  color: #6f5209;
+}
+
+.admin-map-box {
+  position: relative;
+  border: 1px solid #eee5d8;
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.admin-map-canvas {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.admin-map-tip {
+  position: absolute;
+  z-index: 3;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #2f2a22;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(47, 42, 34, 0.22);
+}
+
+.admin-map-tip b {
+  display: block;
+  font-size: 12.5px;
+}
+
+.admin-map-tip span {
+  color: #d9d2c5;
+}
+
+.admin-map-status {
+  margin: 12px 0 0;
+  color: #6a6153;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.admin-map-card {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid #eee5d8;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.admin-map-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  color: #2f2a22;
+}
+
+.admin-map-close {
+  margin-inline-start: auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #e8dfd1;
+  border-radius: 8px;
+  background: #fdfbf7;
+  color: #6a6153;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin-map-row {
+  display: flex;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid #f4eee4;
+  font-size: 13.5px;
+}
+
+.admin-map-row span:first-child {
+  min-width: 84px;
+  color: #8a8172;
+}
+
+.admin-map-row span:last-child {
+  color: #3b352c;
+}
+
+.admin-map-hint,
+.admin-map-note {
+  margin: 12px 0 0;
+  color: #8a8172;
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+.admin-map-note {
+  padding-top: 12px;
+  border-top: 1px solid #eee5d8;
+}
+
+@media (max-width: 640px) {
+  .admin-map-head h1 {
+    font-size: 22px;
+  }
+
+  .admin-map-filters {
+    padding: 14px;
+  }
+
+  /* keep the map close to the top: the chip rows scroll sideways instead of
+     stacking every governorate down the page */
+  .admin-map-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .admin-map-chip {
+    flex: 0 0 auto;
+  }
+}
