@@ -912,16 +912,31 @@ export async function updateDepositStatus(
 */
 
 export async function getReceiptUploadToken(
-  orderNumber
+  orderNumber,
+  phone
 ) {
   const normalizedNumber =
     String(orderNumber || "")
       .trim()
       .toUpperCase();
 
+  const normalizedPhone =
+    normalizePhoneInput(phone);
+
   if (!normalizedNumber) {
     throw new Error(
       "رقم الطلب غير موجود."
+    );
+  }
+
+  /*
+    التوكن مبقى بيطلعش برقم الطلب لوحده:
+    لازم رقم الموبايل المسجل على الطلب.
+  */
+
+  if (normalizedPhone.length < 9) {
+    throw new Error(
+      "اكتب رقم الموبايل اللي طلبت بيه الأول."
     );
   }
 
@@ -933,6 +948,9 @@ export async function getReceiptUploadToken(
     {
       p_order_number:
         normalizedNumber,
+
+      p_phone:
+        normalizedPhone,
     }
   );
 
@@ -1024,7 +1042,7 @@ export async function getReceiptUploadToken(
 
 export async function uploadOrderReceipt(
   orderNumber,
-  _receiptToken,
+  phone,
   file
 ) {
   /*
@@ -1079,12 +1097,19 @@ export async function uploadOrderReceipt(
     */
   }
 
+  /*
+    توافق مع الاستدعاء القديم
+    uploadOrderReceipt(orderNumber, file)
+  */
+
   if (
-    _receiptToken instanceof File &&
+    phone instanceof File &&
     !file
   ) {
     file =
-      _receiptToken;
+      phone;
+
+    phone = "";
   }
 
   if (!file) {
@@ -1138,7 +1163,8 @@ export async function uploadOrderReceipt(
 
   const receiptToken =
     await getReceiptUploadToken(
-      safeOrderNumber
+      safeOrderNumber,
+      phone
     );
 
   /*

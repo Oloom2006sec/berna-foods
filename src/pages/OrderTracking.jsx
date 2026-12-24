@@ -258,6 +258,7 @@ export default function OrderTracking() {
 
       await uploadOrderReceipt(
         order.order_number,
+        phone,
         file
       );
 
