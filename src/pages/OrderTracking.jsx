@@ -12,6 +12,7 @@ import {
 
 import {
   getOrder,
+  normalizePhoneInput,
   uploadOrderReceipt,
 } from "../services/orderService";
 import PaymentInstructions from "../components/PaymentInstructions";
@@ -63,6 +64,9 @@ export default function OrderTracking() {
   const [orderNumber, setOrderNumber] =
     useState("");
 
+  const [phone, setPhone] =
+    useState("");
+
   const [order, setOrder] =
     useState(null);
 
@@ -90,13 +94,34 @@ export default function OrderTracking() {
     =========================
   */
 
-  async function searchOrder(number) {
+  async function searchOrder(
+    number,
+    mobile
+  ) {
     const normalizedNumber =
       String(number || "")
         .trim()
         .toUpperCase();
 
+    const normalizedPhone =
+      normalizePhoneInput(mobile);
+
     if (!normalizedNumber) {
+      return;
+    }
+
+    /*
+      رقم الطلب لوحده مش كفاية:
+      لازم رقم الموبايل المسجل على الطلب.
+    */
+
+    if (normalizedPhone.length < 9) {
+      setOrder(null);
+      setSearched(true);
+      setError(
+        "اكتب رقم الموبايل اللي طلبت بيه مع رقم الطلب."
+      );
+
       return;
     }
 
@@ -108,7 +133,8 @@ export default function OrderTracking() {
     try {
       const foundOrder =
         await getOrder(
-          normalizedNumber
+          normalizedNumber,
+          normalizedPhone
         );
 
       setOrder(
@@ -149,11 +175,15 @@ export default function OrderTracking() {
           .trim()
           .toUpperCase();
 
+      /*
+        بنحط رقم الطلب في الخانة بس،
+        ومش بنفتح الطلب غير لما العميل
+        يكتب رقم الموبايل.
+      */
+
       setOrderNumber(
         normalized
       );
-
-      searchOrder(normalized);
     }
   }, [searchParams]);
 
@@ -166,7 +196,10 @@ export default function OrderTracking() {
   function handleSearch(event) {
     event.preventDefault();
 
-    searchOrder(orderNumber);
+    searchOrder(
+      orderNumber,
+      phone
+    );
   }
 
   /*
@@ -236,7 +269,8 @@ export default function OrderTracking() {
 
       const refreshedOrder =
         await getOrder(
-          order.order_number
+          order.order_number,
+          phone
         );
 
       setOrder(
@@ -356,7 +390,7 @@ function getVariantText(item) {
           </h1>
 
           <p>
-            أدخل رقم الطلب لمعرفة حالة طلبك.
+            أدخل رقم الطلب ورقم الموبايل اللي طلبت بيه.
           </p>
 
         </div>
@@ -389,6 +423,31 @@ function getVariantText(item) {
                   )
                 }
                 placeholder="مثال: BR-123456"
+              />
+
+            </div>
+
+            <div
+              style={{
+                flex: 1,
+              }}
+            >
+
+              <label>
+                رقم الموبايل
+              </label>
+
+              <input
+                type="tel"
+                inputMode="numeric"
+                dir="ltr"
+                value={phone}
+                onChange={(event) =>
+                  setPhone(
+                    event.target.value
+                  )
+                }
+                placeholder="01xxxxxxxxx"
               />
 
             </div>
@@ -441,7 +500,10 @@ function getVariantText(item) {
                 </h2>
 
                 <p>
-                  تأكد من كتابة رقم الطلب بشكل صحيح.
+                  تأكد إن رقم الطلب ورقم الموبايل
+                  مطابقين للطلب. لأمان طلبك، مش
+                  بنعرض أي بيانات غير بعد مطابقة
+                  الاتنين.
                 </p>
 
               </div>
@@ -471,6 +533,21 @@ function getVariantText(item) {
                   </strong>
 
                 </div>
+
+              </div>
+
+              {/* ================= SHIPMENT CODE ================= */}
+
+              <div className="tracking-shipment">
+
+                <small>
+                  كود الشحنة
+                </small>
+
+                <strong>
+                  {order.shipment_code ||
+                    "لم يصدر بعد"}
+                </strong>
 
               </div>
 

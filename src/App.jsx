@@ -28,6 +28,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminOrders from "./pages/AdminOrders";
 import AdminCatalog from "./pages/AdminCatalog";
 import AdminMap from "./pages/AdminMap";
+import AdminCoupons from "./pages/AdminCoupons";
 import AdminLogin from "./pages/AdminLogin";
 import AdminRoute from "./components/AdminRoute";
 import AdminHeader from "./components/AdminHeader";
@@ -979,6 +980,18 @@ export default function App() {
                 <>
                   <AdminHeader />
                   <AdminMap />
+                </>
+              }
+            />
+
+            {/* ADMIN COUPONS */}
+
+            <Route
+              path="/admin/coupons"
+              element={
+                <>
+                  <AdminHeader />
+                  <AdminCoupons />
                 </>
               }
             />

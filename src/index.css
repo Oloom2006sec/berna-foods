@@ -1875,6 +1875,30 @@ a {
   font-size: 20px;
 }
 
+.tracking-shipment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 14px;
+  padding: 16px 18px;
+  background: #fffdf6;
+  border: 1px dashed #d9b969;
+  border-radius: 15px;
+}
+
+.tracking-shipment small {
+  display: block;
+  color: #777;
+  font-size: 13px;
+}
+
+.tracking-shipment strong {
+  font-size: 19px;
+  letter-spacing: 1px;
+  direction: ltr;
+}
+
 .order-status {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -9971,4 +9995,74 @@ body .admin-header-bar {
 
 .order-delete-row {
   gap: 8px;
+}
+
+/* ==========================================
+   CHECKOUT COUPON
+   ========================================== */
+
+.checkout-coupon {
+  margin: 18px 0 4px;
+  padding: 16px;
+  border: 1px dashed #d9b969;
+  border-radius: 14px;
+  background: #fffdf6;
+}
+
+.checkout-coupon label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.checkout-coupon-row {
+  display: flex;
+  gap: 8px;
+}
+
+.checkout-coupon-row input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font-size: 15px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.checkout-coupon-row button {
+  height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 10px;
+  background: #c8911e;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.checkout-coupon-row button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.checkout-coupon-ok {
+  margin: 10px 0 0;
+  color: #28733b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.checkout-coupon-error {
+  margin: 10px 0 0;
+  color: #a33a3a;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.checkout-coupon-line strong {
+  color: #28733b;
 }

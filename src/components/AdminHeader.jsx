@@ -64,6 +64,13 @@ export default function AdminHeader() {
           </Link>
 
           <Link
+            to="/admin/coupons"
+            className="admin-nav-link"
+          >
+            🎟️ الكوبونات
+          </Link>
+
+          <Link
             to="/admin/map"
             className="admin-nav-link"
           >

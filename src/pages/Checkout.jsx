@@ -26,6 +26,7 @@ import { egyptLocations } from "../data/egyptLocations";
 import PaymentInstructions from "../components/PaymentInstructions";
 
 import { createOrder } from "../services/orderService";
+import { checkCoupon } from "../services/couponService";
 import { trackMetaEvent } from "../utils/metaPixel";
 
 
@@ -148,6 +149,14 @@ export default function Checkout() {
 
 
   const [form, setForm] = useState(readSavedCustomerDetails);
+
+  const [couponCode, setCouponCode] = useState("");
+
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+
+  const [couponError, setCouponError] = useState("");
+
+  const [couponLoading, setCouponLoading] = useState(false);
   const [customerDetailsSaveError, setCustomerDetailsSaveError] =
     useState("");
 
@@ -317,6 +326,20 @@ export default function Checkout() {
 
 
 
+  /*
+   * ==========================================
+   * COUPON
+   * ==========================================
+   */
+
+  const couponDiscount =
+
+    appliedCoupon
+
+      ? Number(appliedCoupon.discount || 0)
+
+      : 0;
+
   const grandTotal =
 
     shipping === null
@@ -325,19 +348,15 @@ export default function Checkout() {
 
       : Number(
 
-          (
+          Math.max(
 
-            Number(
+            0,
 
-              cartTotal || 0
+            Number(cartTotal || 0) +
 
-            ) +
+              Number(shipping || 0) -
 
-            Number(
-
-              shipping || 0
-
-            )
+              couponDiscount
 
           ).toFixed(2)
 
@@ -398,6 +417,165 @@ export default function Checkout() {
    */
 
 
+
+  /*
+   * ==========================================
+   * COUPON ACTIONS
+   * ==========================================
+   */
+
+  async function applyCoupon(event) {
+
+    if (event) {
+
+      event.preventDefault();
+
+    }
+
+    const code = couponCode.trim();
+
+    if (!code) {
+
+      setAppliedCoupon(null);
+
+      setCouponError("اكتب كود الخصم.");
+
+      return;
+
+    }
+
+    setCouponLoading(true);
+
+    setCouponError("");
+
+    try {
+
+      const result = await checkCoupon({
+
+        code,
+
+        phone: form.phone,
+
+        subtotal: cartTotal,
+
+        offerDiscount: promoSavings,
+
+      });
+
+      if (!result.ok) {
+
+        setAppliedCoupon(null);
+
+        setCouponError(result.message || "الكود غير صحيح.");
+
+        return;
+
+      }
+
+      setAppliedCoupon({
+
+        code: code.toUpperCase(),
+
+        discount: Number(result.discount || 0),
+
+      });
+
+    } catch (error) {
+
+      console.error("Apply coupon error:", error);
+
+      setAppliedCoupon(null);
+
+      setCouponError(error?.message || "تعذر التحقق من الكود.");
+
+    } finally {
+
+      setCouponLoading(false);
+
+    }
+
+  }
+
+  function removeCoupon() {
+
+    setAppliedCoupon(null);
+
+    setCouponCode("");
+
+    setCouponError("");
+
+  }
+
+  /*
+   * لو السلة اتغيرت بعد تطبيق الكود،
+   * بنعيد التحقق بدل ما نحسب خصم على سلة تانية.
+   */
+
+  useEffect(() => {
+
+    if (!appliedCoupon) {
+
+      return undefined;
+
+    }
+
+    let cancelled = false;
+
+    (async () => {
+
+      try {
+
+        const result = await checkCoupon({
+
+          code: appliedCoupon.code,
+
+          phone: form.phone,
+
+          subtotal: cartTotal,
+
+          offerDiscount: promoSavings,
+
+        });
+
+        if (cancelled) {
+
+          return;
+
+        }
+
+        if (!result.ok) {
+
+          setAppliedCoupon(null);
+
+          setCouponError(result.message || "الكوبون مبقى مش صالح على السلة الحالية.");
+
+          return;
+
+        }
+
+        setAppliedCoupon({
+
+          code: appliedCoupon.code,
+
+          discount: Number(result.discount || 0),
+
+        });
+
+      } catch (error) {
+
+        console.error("Recheck coupon error:", error);
+
+      }
+
+    })();
+
+    return () => {
+
+      cancelled = true;
+
+    };
+
+  }, [cartTotal, promoSavings]);
 
   function formatPrice(value) {
     return formatPounds(value);
@@ -845,15 +1023,15 @@ export default function Checkout() {
 
         Number(
 
-          (
+          Math.max(
 
-            Number(
+            0,
 
-              cartTotal || 0
+            Number(cartTotal || 0) +
 
-            ) +
+              finalShipping -
 
-            finalShipping
+              couponDiscount
 
           ).toFixed(2)
 
@@ -1036,6 +1214,26 @@ export default function Checkout() {
           remainingAmount:
 
             finalRemaining,
+
+
+
+          /*
+
+           * Coupon
+
+           */
+
+
+
+          couponCode:
+
+            appliedCoupon?.code || null,
+
+
+
+          discountAmount:
+
+            couponDiscount,
 
         });
 
@@ -2820,6 +3018,63 @@ return (
 
 
 
+              <form
+                className="checkout-coupon"
+                onSubmit={applyCoupon}
+              >
+
+                <label htmlFor="coupon-code">
+                  كود الخصم
+                </label>
+
+                <div className="checkout-coupon-row">
+
+                  <input
+                    id="coupon-code"
+                    type="text"
+                    dir="ltr"
+                    value={couponCode}
+                    onChange={(event) =>
+                      setCouponCode(event.target.value)
+                    }
+                    placeholder="BRN-XXXXXX"
+                    disabled={Boolean(appliedCoupon)}
+                  />
+
+                  {appliedCoupon ? (
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                    >
+                      إزالة
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={couponLoading}
+                    >
+                      {couponLoading ? "جاري التحقق..." : "تطبيق"}
+                    </button>
+                  )}
+
+                </div>
+
+                {appliedCoupon && (
+                  <p className="checkout-coupon-ok">
+                    ✓ كود {appliedCoupon.code} — خصم{" "}
+                    {formatPrice(appliedCoupon.discount)}{" "}
+                    {STORE_CONFIG.currency}
+                  </p>
+                )}
+
+                {couponError && (
+                  <p className="checkout-coupon-error">
+                    {couponError}
+                  </p>
+                )}
+
+              </form>
+
               <div className="summary-lines">
 
                 {promoSavings > 0 && (
@@ -2872,6 +3127,26 @@ return (
 
 
 
+
+                {couponDiscount > 0 && (
+
+                  <div className="checkout-coupon-line">
+
+                    <span>
+                      خصم الكوبون
+                      {appliedCoupon?.code
+                        ? ` (${appliedCoupon.code})`
+                        : ""}
+                    </span>
+
+                    <strong>
+                      −{formatPrice(couponDiscount)}{" "}
+                      {STORE_CONFIG.currency}
+                    </strong>
+
+                  </div>
+
+                )}
 
                 <div>
 

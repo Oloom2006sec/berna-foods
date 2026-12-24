@@ -4,6 +4,7 @@ import {
   getAllOrders,
   updateOrderStatus,
   updateDepositStatus,
+  updateOrderShipmentCode,
 } from "../services/orderService";
 
 import { supabase } from "../lib/supabase";
@@ -51,6 +52,9 @@ export default function AdminOrders() {
   const [trashedOrders, setTrashedOrders] = useState([]);
   const [view, setView] = useState("orders");
   const [deleting, setDeleting] = useState(false);
+
+  // كود الشحنة: مسودة التعديل لكل طلب قبل الحفظ
+  const [shipmentDrafts, setShipmentDrafts] = useState({});
 
   // ================= SEARCH & FILTERS =================
 
@@ -474,6 +478,48 @@ export default function AdminOrders() {
     }
   }
 
+  async function handleShipmentCodeSave(order) {
+    const draft =
+      shipmentDrafts[order.order_number];
+
+    const code = String(
+      draft === undefined
+        ? order.shipment_code || ""
+        : draft
+    ).trim();
+
+    if (!code) {
+      alert("اكتب كود الشحنة الأول.");
+      return;
+    }
+
+    try {
+      setProcessingOrder(order.order_number);
+
+      await updateOrderShipmentCode(
+        order.order_number,
+        code
+      );
+
+      setShipmentDrafts((current) => {
+        const next = { ...current };
+        delete next[order.order_number];
+        return next;
+      });
+
+      await loadOrders();
+    } catch (error) {
+      console.error(error);
+
+      alert(
+        error?.message ||
+          "تعذر تحديث كود الشحنة."
+      );
+    } finally {
+      setProcessingOrder("");
+    }
+  }
+
   function sendPaymentConfirmation(order) {
     const phone = String(order.customer_whatsapp_phone || "")
       .replace(/\D/g, "");
@@ -497,7 +543,7 @@ export default function AdminOrders() {
       `أهلًا ${order.customer_name || ""}،`,
       `تم اعتماد جدية الحجز وتأكيد طلبك رقم ${order.order_number}.`,
       "سيتم شحن الطلب خلال يومي عمل من تاريخ اعتماد جدية الحجز.",
-      `تتبع طلبك: ${trackingUrl}`,
+      `تتبع طلبك من هنا (هتحتاج رقم الموبايل اللي طلبت بيه): ${trackingUrl}`,
       "في حالة إرجاع الطلب يتحمل العميل قيمة الشحن.",
       "شكرًا لاختيارك بيرنا فوودز ❤️",
     ].join("\n\n");
@@ -1328,6 +1374,90 @@ export default function AdminOrders() {
                         </b>
 
                       </div>
+
+                    </section>
+
+                    {/* SHIPMENT CODE */}
+
+                    <section className="order-info-box">
+
+                      <div className="order-box-title">
+                        🚚 كود الشحنة
+                      </div>
+
+                      <div className="customer-info-line">
+                        {order.shipment_code || "-"}
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "8px",
+                          marginTop: "10px",
+                        }}
+                      >
+
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={
+                            shipmentDrafts[
+                              order.order_number
+                            ] ?? order.shipment_code ?? ""
+                          }
+                          onChange={(event) =>
+                            setShipmentDrafts(
+                              (current) => ({
+                                ...current,
+                                [order.order_number]:
+                                  event.target.value,
+                              })
+                            )
+                          }
+                          placeholder="SH-XXXXXXXX"
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            padding: "8px 10px",
+                            borderRadius: "8px",
+                            border: "1px solid #ddd",
+                          }}
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleShipmentCodeSave(order)
+                          }
+                          disabled={
+                            processingOrder ===
+                            order.order_number
+                          }
+                          style={{
+                            padding: "8px 14px",
+                            borderRadius: "8px",
+                            border: "1px solid #c8911e",
+                            background: "#c8911e",
+                            color: "#fff",
+                            fontWeight: "700",
+                            cursor: "pointer",
+                          }}
+                        >
+                          حفظ
+                        </button>
+
+                      </div>
+
+                      <p
+                        style={{
+                          margin: "8px 0 0",
+                          fontSize: "12px",
+                          color: "#777",
+                        }}
+                      >
+                        بيظهر للعميل في صفحة التتبع بعد مطابقة رقم الموبايل.
+                        تقدر تستبدله برقم بوليصة الشحن.
+                      </p>
 
                     </section>
 

@@ -52,6 +52,25 @@ function roundMoney(value) {
 
 /*
   ==========================================
+  توحيد رقم الموبايل
+  ==========================================
+
+  نفس القاعدة اللي في قاعدة البيانات
+  (public.normalize_phone):
+  أرقام فقط، وآخر 9 أرقام.
+
+  01006100431 / +201006100431 / 1006100431
+  كلهم بيبقوا 006100431.
+*/
+
+export function normalizePhoneInput(value) {
+  return String(value || "")
+    .replace(/[^0-9]/g, "")
+    .slice(-9);
+}
+
+/*
+  ==========================================
   إنشاء طلب جديد
   ==========================================
 */
@@ -79,8 +98,32 @@ export async function createOrder(orderData) {
     orderData.shipping
   );
 
+  /*
+    خصم الكوبون (لو فيه).
+    القيمة النهائية بتتحسب تاني في قاعدة
+    البيانات داخل trigger، فالرقم هنا للعرض
+    والنسخة المحلية بس.
+  */
+
+  const discountAmount = roundMoney(
+    Math.min(
+      Number(orderData.discountAmount || 0),
+      subtotal
+    )
+  );
+
+  const couponCode =
+    orderData.couponCode
+      ? String(orderData.couponCode)
+          .trim()
+          .toUpperCase()
+      : null;
+
   const total = roundMoney(
-    subtotal + shipping
+    Math.max(
+      0,
+      subtotal + shipping - discountAmount
+    )
   );
 
   const depositAmount = roundMoney(
@@ -183,6 +226,18 @@ export async function createOrder(orderData) {
 
         /*
           ==============================
+          الكوبون
+          ==============================
+        */
+
+        coupon_code:
+          couponCode,
+
+        discount_amount:
+          discountAmount,
+
+        /*
+          ==============================
           جدية الحجز والمتبقي
           ==============================
         */
@@ -271,6 +326,10 @@ export async function createOrder(orderData) {
     shipping,
 
     total,
+
+    couponCode,
+
+    discountAmount,
 
     depositAmount,
 
@@ -361,13 +420,29 @@ export async function getOrders() {
   ==========================================
 */
 
-export async function getOrder(orderNumber) {
+export async function getOrder(
+  orderNumber,
+  phone
+) {
   const normalizedNumber =
     String(orderNumber || "")
       .trim()
       .toUpperCase();
 
+  const normalizedPhone =
+    normalizePhoneInput(phone);
+
   if (!normalizedNumber) {
+    return null;
+  }
+
+  /*
+    التتبع مقفول على رقم الموبايل المسجل
+    على الطلب. من غير رقم صحيح مش بنسال
+    السيرفر أصلاً.
+  */
+
+  if (normalizedPhone.length < 9) {
     return null;
   }
 
@@ -384,6 +459,9 @@ export async function getOrder(orderNumber) {
     {
       p_order_number:
         normalizedNumber,
+
+      p_phone:
+        normalizedPhone,
     }
   );
 
@@ -424,9 +502,30 @@ export async function getOrder(orderNumber) {
           .trim()
           .toUpperCase();
 
+      /*
+        النسخة المحلية برضه لازم تعدي
+        على نفس التحقق بالرقم.
+      */
+
+      const localPhones = [
+        localOrder.customer?.phone,
+        localOrder.customer?.phoneSecondary,
+        localOrder.customer?.whatsappPhone,
+        localOrder.customer_phone,
+        localOrder.customer_phone_secondary,
+        localOrder.customer_whatsapp_phone,
+      ]
+        .map(normalizePhoneInput)
+        .filter(
+          (value) => value.length === 9
+        );
+
       if (
         localNumber ===
-        normalizedNumber
+          normalizedNumber &&
+        localPhones.includes(
+          normalizedPhone
+        )
       ) {
         return {
           ...localOrder,
@@ -598,6 +697,72 @@ export async function updateOrderStatus(
     throw new Error(
       error.message ||
         "تعذر تحديث حالة الطلب."
+    );
+  }
+
+  return data;
+}
+
+/*
+  ==========================================
+  تحديث كود الشحنة
+  Admin
+  ==========================================
+*/
+
+export async function updateOrderShipmentCode(
+  orderNumber,
+  shipmentCode
+) {
+  const normalizedNumber =
+    String(orderNumber || "")
+      .trim()
+      .toUpperCase();
+
+  const code =
+    String(shipmentCode || "")
+      .trim();
+
+  if (!normalizedNumber) {
+    throw new Error(
+      "رقم الطلب غير موجود."
+    );
+  }
+
+  if (!code) {
+    throw new Error(
+      "اكتب كود الشحنة الأول."
+    );
+  }
+
+  const {
+    data,
+    error,
+  } = await supabase
+    .from("orders")
+    .update({
+      shipment_code:
+        code,
+
+      updated_at:
+        new Date().toISOString(),
+    })
+    .eq(
+      "order_number",
+      normalizedNumber
+    )
+    .select()
+    .single();
+
+  if (error) {
+    console.error(
+      "Update shipment code error:",
+      error
+    );
+
+    throw new Error(
+      error.message ||
+        "تعذر تحديث كود الشحنة."
     );
   }
 
