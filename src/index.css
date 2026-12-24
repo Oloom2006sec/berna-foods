@@ -10066,3 +10066,10 @@ body .admin-header-bar {
 .checkout-coupon-line strong {
   color: #28733b;
 }
+
+.checkout-coupon-hint {
+  margin: -2px 0 10px;
+  font-size: 13px;
+  color: #7a7167;
+  line-height: 1.7;
+}

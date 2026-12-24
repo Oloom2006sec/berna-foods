@@ -94,6 +94,25 @@ export default function Header() {
       <div className="header-announcement" role="note">
         اختيارات بيرنا الطبيعية لبيتك ومائدتك
       </div>
+
+      {/* عرض الكوبون — شريط رفيع فوق كل صفحات المتجر */}
+      <div className="promo-strip" role="note">
+        <span className="promo-strip-text">
+          كوبون <strong>٥٠٠ جنيه</strong> على أوردر ٣٠٠٠+
+        </span>
+
+        <span className="promo-strip-code" dir="ltr">
+          BRN500
+        </span>
+
+        <Link
+          to="/products"
+          className="promo-strip-cta"
+          onClick={() => handleNavigation("/products")}
+        >
+          اطلب دلوقتي ←
+        </Link>
+      </div>
       <header className="header">
         <div className="container header-inner">
 
