@@ -3004,9 +3004,6 @@ return (
                   كود الخصم
                 </label>
 
-                <p className="checkout-coupon-hint">
-                  الكود بيفتح على أوردر ٣٠٠٠ بعد العروض.
-                </p>
 
                 <div className="checkout-coupon-row">
 
