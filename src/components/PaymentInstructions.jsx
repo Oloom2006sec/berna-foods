@@ -2,9 +2,7 @@ import "./payment-instructions.css";
 
 export default function PaymentInstructions({
   amountLabel,
-  depositPercent = 50,
 }) {
-  const remainingPercent = 100 - depositPercent;
 
   return (
     <section className="payment-instructions" aria-label="تعليمات الدفع">
@@ -12,14 +10,13 @@ export default function PaymentInstructions({
 
       {amountLabel && (
         <p className="payment-instructions-amount">
-          جدية الحجز ({depositPercent}% من إجمالي الطلب شامل الشحن):{" "}
+          الشحن المقدم (تدفعه الآن):{" "}
           <strong>{amountLabel}</strong>
         </p>
       )}
 
       <p className="payment-instructions-steps">
-        اختر إنستاباي أو فودافون كاش، وحوّل {depositPercent}% من إجمالي الطلب
-        شامل الشحن باستخدام الرقم أو الباركود المناسب.
+        اختر إنستاباي أو فودافون كاش، وحوّل قيمة الشحن المقدم باستخدام الرقم أو الباركود المناسب.
       </p>
 
       <div className="payment-instructions-copy">
@@ -48,7 +45,7 @@ export default function PaymentInstructions({
       </div>
 
       <p className="payment-instructions-note">
-        يُدفع المتبقي {remainingPercent}% عند استلام الطلب.
+        يُدفع الباقي كاش عند استلام الطلب.
       </p>
       <p className="payment-instructions-note">
         في حالة إرجاع الطلب يتحمل العميل قيمة الشحن.

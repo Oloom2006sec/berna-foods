@@ -891,7 +891,7 @@ function getVariantText(item) {
                         "7px",
                     }}
                   >
-                    تم تأكيد استلام جدية الحجز
+                    تم تأكيد استلام الشحن المقدم
                   </strong>
 
                   <p
@@ -957,7 +957,7 @@ function getVariantText(item) {
                         "7px",
                     }}
                   >
-                    جدية الحجز المطلوبة
+                    الشحن المقدم المطلوب
                   </strong>
 
                   <p
@@ -969,22 +969,13 @@ function getVariantText(item) {
                         "13px",
                     }}
                   >
-                    برجاء تحويل قيمة جدية الحجز وإرسال إيصال التحويل.
+                    برجاء تحويل قيمة الشحن المقدم وإرسال إيصال التحويل.
                   </p>
 
                   <PaymentInstructions
                     amountLabel={`${formatPrice(
                       order.deposit_amount
                     )} ج.م`}
-                    depositPercent={
-                      order.total > 0
-                        ? Math.round(
-                            (Number(order.deposit_amount) /
-                              Number(order.total)) *
-                              100
-                          )
-                        : 50
-                    }
                   />
 
                   {/* FILE INPUT */}
@@ -1268,7 +1259,7 @@ function getVariantText(item) {
                 <div className="tracking-total">
 
                   <span>
-                    جدية الحجز المطلوبة
+                    الشحن المقدم المطلوب
                   </span>
 
                   <strong>

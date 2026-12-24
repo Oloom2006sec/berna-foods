@@ -1,6 +1,12 @@
 import { supabase } from "../lib/supabase";
 
 /*
+ * سعر شحن موحد لكل محافظات مصر.
+ * مفيش زيادة على الوزن ومفيش استثناءات.
+ */
+export const FLAT_SHIPPING_PRICE = 100;
+
+/*
  * ==========================================
  * Get active shipping locations
  * ==========================================
@@ -335,53 +341,10 @@ export async function calculateShippingPrice(
     return null;
   }
 
-  const rules =
-    await getShippingWeightRules(
-      location.zoneId
-    );
-
-  if (!rules.length) {
-    return null;
-  }
-
   /*
-   * Weight boundaries:
-   *
-   * 0 - 1      => 0 <= weight < 1
-   * 1 - 2      => 1 <= weight < 2
-   * 2 - 5      => 2 <= weight < 5
-   * 5 - 10     => 5 <= weight < 10
-   * 10+        => weight >= 10
+   * الشحن بقى سعر واحد ثابت لكل المحافظات،
+   * فقواعد الوزن مش بتتدخل في الحساب خالص.
    */
-
-  const matchedRule =
-    rules.find((rule) => {
-      const min =
-        Number(
-          rule.min_weight_kg
-        ) || 0;
-
-      const max =
-        rule.max_weight_kg === null ||
-        rule.max_weight_kg === undefined
-          ? null
-          : Number(
-              rule.max_weight_kg
-            );
-
-      if (max === null) {
-        return weight >= min;
-      }
-
-      return (
-        weight >= min &&
-        weight < max
-      );
-    });
-
-  if (!matchedRule) {
-    return null;
-  }
 
   return {
     locationId:
@@ -403,25 +366,16 @@ export async function calculateShippingPrice(
       weight,
 
     shippingPrice:
-      Number(
-        matchedRule.shipping_price || 0
-      ),
+      FLAT_SHIPPING_PRICE,
 
     weightRuleId:
-      matchedRule.id,
+      null,
 
     minWeightKg:
-      Number(
-        matchedRule.min_weight_kg || 0
-      ),
+      0,
 
     maxWeightKg:
-      matchedRule.max_weight_kg === null ||
-      matchedRule.max_weight_kg === undefined
-        ? null
-        : Number(
-            matchedRule.max_weight_kg
-          ),
+      null,
   };
 }
 

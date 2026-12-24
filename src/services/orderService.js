@@ -1,7 +1,7 @@
 import { supabase } from "../lib/supabase";
 import { trackPurchase } from "../utils/metaPixel";
 
-const DEPOSIT_PERCENTAGE = 0.50;
+/* الجدية = قيمة الشحن المقدم. */
 
 /*
   ==========================================
@@ -127,7 +127,7 @@ export async function createOrder(orderData) {
   );
 
   const depositAmount = roundMoney(
-    total * DEPOSIT_PERCENTAGE
+    Math.min(Number(shipping || 0), total)
   );
 
   const remainingAmount = roundMoney(
@@ -261,7 +261,7 @@ export async function createOrder(orderData) {
           "deposit_required",
 
         payment_method:
-          "جدية حجز 50% عند التحويل + 50% عند الاستلام",
+          "١٠٠ جنيه شحن مقدم عند التحويل + الباقي كاش عند الاستلام",
 
         /*
           ==============================

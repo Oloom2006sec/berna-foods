@@ -41,7 +41,7 @@ import {
 
 
 
-const DEPOSIT_PERCENTAGE = 0.50;
+/* جدية الحجز = قيمة الشحن المقدم (الشحن ١٠٠ جنيه لكل المحافظات). */
 const CUSTOMER_DETAILS_STORAGE_KEY = "berna-customer-details";
 const EMPTY_CUSTOMER_DETAILS = {
   name: "",
@@ -374,9 +374,7 @@ export default function Checkout() {
 
           (
 
-            grandTotal *
-
-            DEPOSIT_PERCENTAGE
+            Math.min(Number(shipping || 0), grandTotal)
 
           ).toFixed(2)
 
@@ -685,7 +683,7 @@ export default function Checkout() {
 
           setShippingError(
 
-            "لا يوجد نطاق شحن أو قاعدة وزن متاحة لهذه المنطقة حاليًا."
+            "لا يوجد نطاق شحن متاح لهذه المنطقة حاليًا."
 
           );
 
@@ -893,24 +891,6 @@ export default function Checkout() {
 
 
 
-    if (
-
-      totalWeightKg <= 0
-
-    ) {
-
-      setSubmitError(
-
-        "تعذر تحديد وزن الشحنة."
-
-      );
-
-
-
-      return;
-
-    }
-
 
 
     if (
@@ -1045,9 +1025,7 @@ export default function Checkout() {
 
           (
 
-            finalTotal *
-
-            DEPOSIT_PERCENTAGE
+            Math.min(finalShipping, finalTotal)
 
           ).toFixed(2)
 
@@ -1400,17 +1378,17 @@ export default function Checkout() {
       `*قيمة المنتجات:* ${formatPrice(submittedOrder.subtotal)} ${STORE_CONFIG.currency}`,
       `*الشحن:* ${shippingText}`,
       `*الإجمالي شامل الشحن:* ${formatPrice(submittedOrder.total)} ${STORE_CONFIG.currency}`,
-      `*جدية الحجز (50%):* ${formatPrice(submittedOrder.depositAmount)} ${STORE_CONFIG.currency}`,
+      `*الشحن المقدم (تدفعه الآن):* ${formatPrice(submittedOrder.depositAmount)} ${STORE_CONFIG.currency}`,
       `*المتبقي عند الاستلام:* ${formatPrice(submittedOrder.remainingAmount)} ${STORE_CONFIG.currency}`,
       "",
       ...(customer.notes ? [`*ملاحظات:* ${customer.notes}`, ""] : []),
-      "برجاء تحويل قيمة جدية الحجز، ثم إرسال صورة الإيصال في هذه المحادثة.",
+      "برجاء تحويل قيمة الشحن المقدم، ثم إرسال صورة الإيصال في هذه المحادثة.",
       "",
       "لمتابعة حالة طلبك، استخدم الرابط التالي:",
       `${window.location.origin}/track-order?order=${encodeURIComponent(
         submittedOrder.orderNumber
       )}`,
-      "بعد اعتماد جدية الحجز سيتم تأكيد الطلب وشحنه خلال يومي عمل.",
+      "بعد اعتماد الشحن المقدم سيتم تأكيد الطلب وشحنه خلال يومي عمل.",
       "",
       "شكرًا لاختياركم بيرنا فوودز ❤️",
     ].join("\n");
@@ -1507,7 +1485,7 @@ export default function Checkout() {
             <p>
               تم تسجيل طلبك بنجاح.
               <br />
-              برجاء تحويل قيمة جدية الحجز ورفع الإيصال لإتمام الطلب.
+              برجاء تحويل قيمة الشحن المقدم ورفع الإيصال لإتمام الطلب.
               <br />
               بعد اعتماد الدفع سيتم شحن الطلب خلال يومي عمل.
             </p>
@@ -1542,7 +1520,7 @@ export default function Checkout() {
 
               <span>●</span>
 
-              في انتظار دفع جدية الحجز
+              في انتظار دفع الشحن المقدم
 
             </div>
 
@@ -1602,7 +1580,7 @@ export default function Checkout() {
 
                   <span>
 
-                    جدية الحجز المطلوبة 50%
+                    الشحن المقدم (تدفعه الآن)
 
                   </span>
 
@@ -1632,7 +1610,7 @@ export default function Checkout() {
 
                   <span>
 
-                    المتبقي عند الاستلام 50%
+                    الباقي كاش عند الاستلام
 
                   </span>
 
@@ -1666,8 +1644,7 @@ export default function Checkout() {
 
                   </strong>{" "}
 
-                  تحويل جدية حجز 50%، ثم دفع
-                  الـ50% المتبقية عند استلام الطلب.
+                  تحويل الشحن المقدم، والباقي كاش عند استلام الطلب.
                 </div>
 
                 <PaymentInstructions
@@ -2507,7 +2484,7 @@ export default function Checkout() {
 
                   <p>
 
-                    جدية حجز 50% ثم 50% عند الاستلام.
+                    تدفع ١٠٠ جنيه شحن مقدم، والباقي كاش عند الاستلام.
 
                   </p>
 
@@ -2537,7 +2514,7 @@ export default function Checkout() {
 
                   <strong>
 
-                    جدية حجز 50% + 50% عند الاستلام
+                    ١٠٠ جنيه شحن مقدم + الباقي كاش عند الاستلام
 
                   </strong>
 
@@ -2545,7 +2522,7 @@ export default function Checkout() {
 
                   <small>
 
-                    يتم تحويل جدية الحجز وإرسال
+                    يتم تحويل قيمة الشحن المقدم وإرسال
                     إيصال التحويل لمراجعة الإدارة.
 
                   </small>
@@ -3278,7 +3255,7 @@ return (
 
                   <span>
 
-                    جدية الحجز المطلوبة 50%
+                    الشحن المقدم (تدفعه الآن)
 
                   </span>
 
@@ -3318,7 +3295,7 @@ return (
 
                   <span>
 
-                    المتبقي عند الاستلام 50%
+                    الباقي كاش عند الاستلام
 
                   </span>
 
@@ -3366,8 +3343,7 @@ return (
 
                 </strong>{" "}
 
-                تحويل جدية حجز 50%،
-                والباقي 50% عند الاستلام.
+                تحويل الشحن المقدم، والباقي كاش عند الاستلام.
 
 
 
