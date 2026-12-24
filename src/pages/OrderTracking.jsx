@@ -16,6 +16,7 @@ import {
   uploadOrderReceipt,
 } from "../services/orderService";
 import PaymentInstructions from "../components/PaymentInstructions";
+import { getOrderRewardCoupon } from "../services/couponService";
 
 const statusSteps = [
   {
@@ -72,6 +73,9 @@ export default function OrderTracking() {
 
   const [searched, setSearched] =
     useState(false);
+
+  const [rewardCoupon, setRewardCoupon] =
+    useState(null);
 
   const [loading, setLoading] =
     useState(false);
@@ -140,6 +144,27 @@ export default function OrderTracking() {
       setOrder(
         foundOrder || null
       );
+
+      if (foundOrder) {
+        try {
+          const coupon =
+            await getOrderRewardCoupon(
+              normalizedNumber,
+              normalizedPhone
+            );
+
+          setRewardCoupon(coupon || null);
+        } catch (couponError) {
+          console.error(
+            "Reward coupon error:",
+            couponError
+          );
+
+          setRewardCoupon(null);
+        }
+      } else {
+        setRewardCoupon(null);
+      }
     } catch (error) {
       console.error(
         "Tracking order error:",
@@ -1065,6 +1090,49 @@ function getVariantText(item) {
                   )}
 
                 </div>
+              )}
+
+              {/* ================= REWARD COUPON ================= */}
+
+              {rewardCoupon && (
+
+                <div
+                  className="tracking-summary"
+                  dir="rtl"
+                >
+                  <h2>
+                    🎁 كوبون مكافأتك
+                  </h2>
+                  <p>
+                    كودك:{" "}
+                    <strong dir="ltr">
+                      {rewardCoupon.code}
+                    </strong>
+                  </p>
+                  <p>
+                    قيمته{" "}
+                    {formatPounds(
+                      rewardCoupon.discount_amount
+                    )}{" "}
+                    على أوردر من{" "}
+                    {formatPounds(
+                      rewardCoupon.min_order_total
+                    )}{" "}
+                    أو أكتر، وصالح لحد{" "}
+                    {rewardCoupon.valid_until
+                      ? new Date(
+                          rewardCoupon.valid_until
+                        ).toLocaleDateString("ar-EG")
+                      : "بدون حد"}
+                    .
+                  </p>
+                  <p>
+                    {rewardCoupon.used
+                      ? "الكوبون ده اتستخدم خلاص."
+                      : "استخدمه في أوردرك الجاي — مرة واحدة، ومربوط برقم الموبايل ده."}
+                  </p>
+                </div>
+
               )}
 
               {/* ================= ORDER SUMMARY ================= */}

@@ -6,8 +6,11 @@ import {
 import {
   createCoupon,
   generateCouponCode,
+  getRewardSettings,
   listCouponRedemptions,
   listCoupons,
+  listRewardCoupons,
+  saveRewardSettings,
   setCouponActive,
 } from "../services/couponService";
 
@@ -45,19 +48,32 @@ export default function AdminCoupons() {
   const [form, setForm] =
     useState(emptyForm);
 
+  const [rewardSettings, setRewardSettings] =
+    useState(null);
+
+  const [rewardCoupons, setRewardCoupons] =
+    useState([]);
+
+  const [savingSettings, setSavingSettings] =
+    useState(false);
+
   async function loadAll() {
     try {
       setLoading(true);
       setError("");
 
-      const [rows, uses] =
+      const [rows, uses, settings, rewards] =
         await Promise.all([
           listCoupons(),
           listCouponRedemptions(50),
+          getRewardSettings(),
+          listRewardCoupons(100),
         ]);
 
       setCoupons(rows);
       setRedemptions(uses);
+      setRewardSettings(settings);
+      setRewardCoupons(rewards);
     } catch (loadError) {
       console.error(
         "Load coupons error:",
@@ -152,6 +168,41 @@ export default function AdminCoupons() {
     }
   }
 
+  async function handleSaveSettings(event) {
+    event.preventDefault();
+
+    if (!rewardSettings) {
+      return;
+    }
+
+    setSavingSettings(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const saved =
+        await saveRewardSettings(rewardSettings);
+
+      setRewardSettings(saved);
+      setNotice("تم حفظ إعدادات كوبون المكافأة.");
+    } catch (saveError) {
+      console.error("Save reward settings error:", saveError);
+
+      setError(
+        saveError?.message ||
+          "تعذر حفظ إعدادات كوبون المكافأة."
+      );
+    } finally {
+      setSavingSettings(false);
+    }
+  }
+
+  function updateRewardField(field, value) {
+    setRewardSettings((current) =>
+      current ? { ...current, [field]: value } : current
+    );
+  }
+
   function copyCode(code) {
     try {
       navigator.clipboard?.writeText(code);
@@ -234,6 +285,197 @@ export default function AdminCoupons() {
             {notice}
           </div>
         )}
+
+        {/* ================= REWARD SETTINGS ================= */}
+        <section className="admin-coupons-card">
+          <h2>
+            كوبون المكافأة بعد الشراء
+          </h2>
+          <p className="admin-coupons-empty">
+            العميل اللي يعمل أوردر بالحد المؤهل بيتصدر له كوبون
+            تلقائيًا، مربوط برقم موبايله، يستخدمه في أوردر تاني مرة واحدة.
+          </p>
+          {rewardSettings ? (
+            <form
+              className="admin-coupons-form"
+              onSubmit={handleSaveSettings}
+            >
+              <div className="admin-coupons-field">
+                <label htmlFor="reward-amount">
+                  قيمة الكوبون (ج.م)
+                </label>
+                <input
+                  id="reward-amount"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={rewardSettings.reward_amount}
+                  onChange={(event) =>
+                    updateRewardField("reward_amount", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="admin-coupons-field">
+                <label htmlFor="reward-qualifying">
+                  أقل قيمة أوردر يكافئ (ج.م)
+                </label>
+                <input
+                  id="reward-qualifying"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={rewardSettings.qualifying_total}
+                  onChange={(event) =>
+                    updateRewardField("qualifying_total", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="admin-coupons-field">
+                <label htmlFor="reward-min">
+                  أقل قيمة أوردر يقبل الكوبون (ج.م)
+                </label>
+                <input
+                  id="reward-min"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={rewardSettings.min_order_total}
+                  onChange={(event) =>
+                    updateRewardField("min_order_total", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="admin-coupons-field">
+                <label htmlFor="reward-days">
+                  الصلاحية (يوم)
+                </label>
+                <input
+                  id="reward-days"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={rewardSettings.valid_days}
+                  onChange={(event) =>
+                    updateRewardField("valid_days", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className="admin-coupons-field">
+                <label htmlFor="reward-stage">
+                  وقت الإصدار
+                </label>
+                <select
+                  id="reward-stage"
+                  value={rewardSettings.issue_stage}
+                  onChange={(event) =>
+                    updateRewardField("issue_stage", event.target.value)
+                  }
+                >
+                  <option value="confirmed">
+                    عند تأكيد الأوردر (اعتماد الشحن المقدم)
+                  </option>
+                  <option value="delivered">
+                    عند تسليم الأوردر
+                  </option>
+                </select>
+              </div>
+
+              <div className="admin-coupons-field">
+                <label htmlFor="reward-enabled">
+                  الكوبونات شغالة
+                </label>
+                <select
+                  id="reward-enabled"
+                  value={rewardSettings.enabled ? "yes" : "no"}
+                  onChange={(event) =>
+                    updateRewardField("enabled", event.target.value === "yes")
+                  }
+                >
+                  <option value="yes">شغالة</option>
+                  <option value="no">موقوفة</option>
+                </select>
+              </div>
+
+              <div className="admin-coupons-actions">
+                <button type="submit" disabled={savingSettings}>
+                  {savingSettings ? "جاري الحفظ..." : "حفظ الإعدادات"}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="admin-coupons-empty">
+              جاري تحميل الإعدادات...
+            </p>
+          )}
+        </section>
+
+        {/* ================= REWARD COUPONS ================= */}
+        <section className="admin-coupons-card">
+          <h2>
+            كوبونات المكافأة اللي اتصدرت
+          </h2>
+          {rewardCoupons.length === 0 ? (
+            <p className="admin-coupons-empty">
+              مفيش كوبونات مكافأة اتصدرت لسه.
+            </p>
+          ) : (
+            <div className="admin-coupons-table-wrap">
+              <table className="admin-coupons-table">
+                <thead>
+                  <tr>
+                    <th>الكود</th>
+                    <th>الموبايل</th>
+                    <th>أوردر الشراء</th>
+                    <th>القيمة</th>
+                    <th>أقل أوردر</th>
+                    <th>ينتهي</th>
+                    <th>الحالة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rewardCoupons.map((coupon) => (
+                    <tr key={coupon.id}>
+                      <td>
+                        <button
+                          type="button"
+                          className="admin-coupons-code"
+                          onClick={() => copyCode(coupon.code)}
+                          title="نسخ الكود"
+                        >
+                          {coupon.code}
+                        </button>
+                      </td>
+                      <td dir="ltr">
+                        {formatPhone(coupon.issued_phone)}
+                      </td>
+                      <td dir="ltr">
+                        {coupon.issued_order_number || "-"}
+                      </td>
+                      <td>{formatPrice(coupon.discount_amount)} ج.م</td>
+                      <td>{formatPrice(coupon.min_order_total)} ج.م</td>
+                      <td>{formatDate(coupon.valid_until)}</td>
+                      <td>
+                        {coupon.used_count > 0 ? (
+                          <span className="admin-coupons-badge">
+                            اتستخدم
+                          </span>
+                        ) : (
+                          <span className="admin-coupons-badge active">
+                            لسه ماستعملش
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
         {/* ================= CREATE ================= */}
 

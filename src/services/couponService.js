@@ -266,3 +266,144 @@ export async function listCouponRedemptions(limit = 100) {
 
   return data || [];
 }
+
+/*
+  ==========================================
+  كوبونات المكافأة (بعد الشراء)
+  ==========================================
+
+  الإصدار نفسه بيحصل في قاعدة البيانات
+  (trigger orders_issue_reward_coupon)،
+  والواجهة بتقرأ الإعدادات والنتيجة بس.
+*/
+
+export async function getRewardSettings() {
+  const { data, error } = await supabase
+    .from("reward_coupon_settings")
+    .select("*")
+    .eq("id", "default")
+    .maybeSingle();
+
+  if (error) {
+    console.error("Get reward settings error:", error);
+
+    throw new Error(
+      error.message || "تعذر تحميل إعدادات كوبون المكافأة."
+    );
+  }
+
+  return data || null;
+}
+
+export async function saveRewardSettings(patch) {
+  const payload = {
+    enabled: Boolean(patch.enabled),
+    reward_amount: Number(patch.reward_amount || 0),
+    qualifying_total: Number(patch.qualifying_total || 0),
+    min_order_total: Number(patch.min_order_total || 0),
+    valid_days: Number(patch.valid_days || 0),
+    issue_stage: patch.issue_stage === "delivered" ? "delivered" : "confirmed",
+    updated_at: new Date().toISOString(),
+  };
+
+  if (!Number.isFinite(payload.reward_amount) || payload.reward_amount <= 0) {
+    throw new Error("قيمة كوبون المكافأة لازم تكون أكبر من صفر.");
+  }
+
+  if (!Number.isFinite(payload.qualifying_total) || payload.qualifying_total < 0) {
+    throw new Error("حد الأوردر المؤهل غير صالح.");
+  }
+
+  if (!Number.isFinite(payload.min_order_total) || payload.min_order_total < 0) {
+    throw new Error("الحد الأدنى لاستخدام الكوبون غير صالح.");
+  }
+
+  if (!Number.isFinite(payload.valid_days) || payload.valid_days <= 0) {
+    throw new Error("صلاحية الكوبون لازم تكون أكبر من صفر يوم.");
+  }
+
+  const { data, error } = await supabase
+    .from("reward_coupon_settings")
+    .update(payload)
+    .eq("id", "default")
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Save reward settings error:", error);
+
+    throw new Error(
+      error.message || "تعذر حفظ إعدادات كوبون المكافأة."
+    );
+  }
+
+  return data;
+}
+
+export async function listRewardCoupons(limit = 100) {
+  const { data, error } = await supabase
+    .from("coupons")
+    .select("*")
+    .eq("source", "reward")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    console.error("List reward coupons error:", error);
+
+    throw new Error(
+      error.message || "تعذر تحميل كوبونات المكافأة."
+    );
+  }
+
+  return data || [];
+}
+
+/*
+  الأدمن: كوبون المكافأة بتاع أوردر معين
+  (بيستخدم في رسالة الواتساب بعد التأكيد)
+*/
+
+export async function getRewardCouponForOrder(orderNumber) {
+  if (!orderNumber) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("coupons")
+    .select("*")
+    .eq("issued_order_number", orderNumber)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Get reward coupon for order error:", error);
+
+    return null;
+  }
+
+  return data || null;
+}
+
+/*
+  العميل: كوبون المكافأة من صفحة تتبع الطلب
+  (محتاج رقم الأوردر + الموبايل)
+*/
+
+export async function getOrderRewardCoupon(orderNumber, phone) {
+  if (!orderNumber || !phone) {
+    return null;
+  }
+
+  const { data, error } = await supabase.rpc("get_order_reward_coupon", {
+    p_order_number: orderNumber,
+    p_phone: normalizePhoneInput(phone),
+  });
+
+  if (error) {
+    console.error("Get order reward coupon error:", error);
+
+    return null;
+  }
+
+  return data || null;
+}

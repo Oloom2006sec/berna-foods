@@ -8,6 +8,7 @@ import {
 } from "../services/orderService";
 
 import { supabase } from "../lib/supabase";
+import { getRewardCouponForOrder } from "../services/couponService";
 
 const statusLabels = {
   new: "جديد",
@@ -520,7 +521,7 @@ export default function AdminOrders() {
     }
   }
 
-  function sendPaymentConfirmation(order) {
+  async function sendPaymentConfirmation(order) {
     const phone = String(order.customer_whatsapp_phone || "")
       .replace(/\D/g, "");
     const whatsappPhone = phone.startsWith("20")
@@ -539,10 +540,34 @@ export default function AdminOrders() {
     const trackingUrl =
       `${window.location.origin}/track-order?order=` +
       encodeURIComponent(order.order_number);
+    /*
+      كوبون المكافأة: بيتصدر في الداتابيز وقت التأكيد،
+      فبنقراه هنا ونضيف سطره للرسالة.
+    */
+    let rewardCoupon = null;
+
+    try {
+      rewardCoupon = await getRewardCouponForOrder(
+        order.order_number
+      );
+    } catch (couponError) {
+      console.error("Reward coupon error:", couponError);
+    }
+
+    const couponLines =
+      rewardCoupon && Number(rewardCoupon.used_count || 0) === 0
+        ? [
+            `🎁 وكمان كسبت كوبون مكافأة: ${rewardCoupon.code}`,
+            `قيمته ${formatPrice(rewardCoupon.discount_amount)} ج.م على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر.`,
+            `صالح لحد ${rewardCoupon.valid_until ? new Date(rewardCoupon.valid_until).toLocaleDateString("ar-EG") : "بدون حد"} — مرة واحدة، ومربوط برقم الموبايل اللي طلبت بيه.`,
+          ]
+        : [];
+
     const message = [
       `أهلًا ${order.customer_name || ""}،`,
       `تم اعتماد جدية الحجز وتأكيد طلبك رقم ${order.order_number}.`,
       "سيتم شحن الطلب خلال يومي عمل من تاريخ استلام الشحن المقدم.",
+      ...couponLines,
       `تتبع طلبك من هنا (هتحتاج رقم الموبايل اللي طلبت بيه): ${trackingUrl}`,
       "في حالة إرجاع الطلب يتحمل العميل قيمة الشحن.",
       "شكرًا لاختيارك بيرنا فوودز ❤️",
