@@ -4,7 +4,8 @@
 --   * fixed amount off, minimum order value
 --   * expires after N days (45 by default)
 --   * one use per customer (per mobile number)
---   * does not stack with any other offer or discount
+--   * stacks on top of the automatic product offers (Dec 24 decision);
+--     the switch exists only if a future coupon must not stack
 --   * one code or many, each with a total usage cap the admin sets
 --
 -- Depends on public.normalize_phone() from 20261224190000_secure_order_tracking.sql.
@@ -23,7 +24,8 @@ create table if not exists public.coupons (
   max_uses integer check (max_uses is null or max_uses > 0),
   used_count integer not null default 0,
   per_customer_limit integer not null default 1,
-  allow_with_offers boolean not null default false,
+  -- القرار (٢٤ ديسمبر): الكوبون بيتخصم فوق عروض المنتجات، فده مفعّل افتراضيًا.
+  allow_with_offers boolean not null default true,
   active boolean not null default true,
   note text,
   created_at timestamptz not null default now(),
