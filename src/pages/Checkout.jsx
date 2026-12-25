@@ -3003,6 +3003,9 @@ return (
                 <label htmlFor="coupon-code">
                   كود الخصم
                 </label>
+                <p className="checkout-coupon-hint">
+                  كوبونك بيوصلك بعد أول أوردر مستلم — وكل ما الأوردر كبر، الكوبون كبر.
+                </p>
 
 
                 <div className="checkout-coupon-row">

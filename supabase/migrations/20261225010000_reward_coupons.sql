@@ -145,6 +145,7 @@ declare
   v_existing public.coupons;
   v_code text;
   v_row public.coupons;
+  v_paid numeric(10, 2);
 begin
   select * into v_settings
   from public.reward_coupon_settings
@@ -167,11 +168,26 @@ begin
     return null;
   end if;
 
+  -- الأوردر اللي اتستخدم فيه كوبون مايصدرش كوبون جديد
+  -- (وإلا تبقى حلقة: يدفع أقل وياخد كوبون تاني للأبد).
+  if coalesce(btrim(v_order.coupon_code), '') <> '' then
+    return null;
+  end if;
+
+  /*
+    الشريحة بتتحسب على المبلغ المدفوع فعليًا للبضاعة
+    بعد كل الخصومات (بدون الشحن)، مش على الإجمالي قبل الخصم.
+  */
+  v_paid := greatest(
+    0,
+    coalesce(v_order.subtotal, 0) - coalesce(v_order.discount_amount, 0)
+  );
+
   -- أعلى شريحة متحققة.
   select * into v_tier
   from public.reward_coupon_tiers
   where active
-    and min_order_total <= coalesce(v_order.total, 0)
+    and min_order_total <= v_paid
   order by min_order_total desc
   limit 1;
 
