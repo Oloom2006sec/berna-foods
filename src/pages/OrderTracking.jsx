@@ -17,6 +17,7 @@ import {
 } from "../services/orderService";
 import PaymentInstructions from "../components/PaymentInstructions";
 import { getOrderRewardCoupon } from "../services/couponService";
+import RewardCouponCard from "../components/RewardCouponCard";
 
 const statusSteps = [
   {
@@ -1095,49 +1096,8 @@ function getVariantText(item) {
               {/* ================= REWARD COUPON ================= */}
 
               {rewardCoupon && (
-
-                <div
-                  className="tracking-summary"
-                  dir="rtl"
-                >
-                  <h2>
-                    🎉 مبروك! كسبت كوبون مشتريات
-                  </h2>
-                  <p>
-                    كودك:{" "}
-                    <strong dir="ltr">
-                      {rewardCoupon.code}
-                    </strong>
-                  </p>
-                  <p>
-                    كوبون مشترياتك بـ{" "}
-                    {formatPounds(
-                      rewardCoupon.discount_amount
-                    )}{" "}
-                    ج.م — صالح لحد{" "}
-                    {rewardCoupon.valid_until
-                      ? new Date(
-                          rewardCoupon.valid_until
-                        ).toLocaleDateString("ar-EG")
-                      : "بدون حد"}
-                    ، تستخدمه في أوردرك الجاي على أوردر من{" "}
-                    {formatPounds(
-                      rewardCoupon.min_order_total
-                    )}{" "}
-                    ج.م أو أكتر.
-                  </p>
-                  <p>
-                    {rewardCoupon.used
-                      ? "الكوبون ده اتستخدم خلاص."
-                      : "تقدر تستخدمه أنت أو حد من حبايبك — مرة واحدة بس."}
-                  </p>
-                  <p>
-                    وكل ما الأوردر كبر، الكوبون اللي تكسبه بيكبر.
-                  </p>
-                </div>
-
+                <RewardCouponCard coupon={rewardCoupon} />
               )}
-
               {/* ================= ORDER SUMMARY ================= */}
 
               <div className="tracking-summary">
