@@ -580,6 +580,62 @@ export default function AdminOrders() {
     );
   }
 
+  /*
+    رسالة التسليم + كوبون المكافأة.
+    الكوبون بيتصدر في الداتابيز وقت التسجيل «تم التسليم»،
+    فبنقراه هنا ونبعته للعميل.
+  */
+  async function sendDeliveryMessage(order) {
+    const phone = String(order.customer_whatsapp_phone || "")
+      .replace(/\D/g, "");
+    const whatsappPhone = phone.startsWith("20")
+      ? phone
+      : phone.startsWith("0")
+        ? `2${phone}`
+        : phone.startsWith("1")
+          ? `20${phone}`
+          : phone;
+
+    if (!whatsappPhone) {
+      alert("العميل لم يضف رقم واتساب. تواصل معه عبر رقم الموبايل.");
+      return;
+    }
+
+    let rewardCoupon = null;
+
+    try {
+      rewardCoupon = await getRewardCouponForOrder(order.order_number);
+    } catch (couponError) {
+      console.error("Reward coupon error:", couponError);
+    }
+
+    const trackingUrl =
+      `${window.location.origin}/track-order?order=` +
+      encodeURIComponent(order.order_number);
+
+    const couponLines =
+      rewardCoupon && rewardCoupon.active && Number(rewardCoupon.used_count || 0) === 0
+        ? [
+            `🎁 وكمان كسبت كوبون مكافأة: ${rewardCoupon.code}`,
+            `قيمته ${formatPrice(rewardCoupon.discount_amount)} ج.م على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر.`,
+            `صالح لحد ${rewardCoupon.valid_until ? new Date(rewardCoupon.valid_until).toLocaleDateString("ar-EG") : "بدون حد"} — مرة واحدة، ومربوط برقم الموبايل اللي طلبت بيه.`,
+          ]
+        : [];
+
+    const message = [
+      `أهلًا ${order.customer_name || ""}،`,
+      `طلبك رقم ${order.order_number} وصل واتسلم — شكرًا لثقتك في بيرنا فوودز ❤️`,
+      ...couponLines,
+      `تتبع طلبك من هنا (هتحتاج رقم الموبايل اللي طلبت بيه): ${trackingUrl}`,
+    ].join("\n\n");
+
+    window.open(
+      `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(message)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+
   // ================= HELPERS =================
 
   function formatPrice(value) {
@@ -1643,6 +1699,18 @@ export default function AdminOrders() {
                       </section>
                     )}
 
+                  {order.status === "delivered" &&
+                    order.customer_whatsapp_phone && (
+                      <button
+                        type="button"
+                        className="receipt-approve-btn"
+                        onClick={() =>
+                          sendDeliveryMessage(order)
+                        }
+                      >
+                        🎁 إرسال رسالة التسليم والكوبون عبر WhatsApp
+                      </button>
+                    )}
                   {["deposit_paid", "fully_paid"].includes(
                     order.payment_status
                   ) &&

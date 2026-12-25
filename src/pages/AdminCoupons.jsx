@@ -5,13 +5,17 @@ import {
 
 import {
   createCoupon,
+  createRewardTier,
+  deleteRewardTier,
   generateCouponCode,
   getRewardSettings,
   listCouponRedemptions,
   listCoupons,
   listRewardCoupons,
+  listRewardTiers,
   saveRewardSettings,
   setCouponActive,
+  updateRewardTier,
 } from "../services/couponService";
 
 import "./admin-coupons.css";
@@ -57,23 +61,48 @@ export default function AdminCoupons() {
   const [savingSettings, setSavingSettings] =
     useState(false);
 
+  const [rewardTiers, setRewardTiers] =
+    useState([]);
+
+  const [tierDrafts, setTierDrafts] =
+    useState({});
+
+  const [tierForm, setTierForm] =
+    useState({ minOrderTotal: "", rewardAmount: "" });
+
+  const [savingTier, setSavingTier] =
+    useState("");
+
   async function loadAll() {
     try {
       setLoading(true);
       setError("");
 
-      const [rows, uses, settings, rewards] =
+      const [rows, uses, settings, rewards, tiers] =
         await Promise.all([
           listCoupons(),
           listCouponRedemptions(50),
           getRewardSettings(),
           listRewardCoupons(100),
+          listRewardTiers(),
         ]);
 
       setCoupons(rows);
       setRedemptions(uses);
       setRewardSettings(settings);
       setRewardCoupons(rewards);
+      setRewardTiers(tiers);
+      setTierDrafts(
+        Object.fromEntries(
+          tiers.map((tier) => [
+            tier.id,
+            {
+              minOrderTotal: String(tier.min_order_total),
+              rewardAmount: String(tier.reward_amount),
+            },
+          ])
+        )
+      );
     } catch (loadError) {
       console.error(
         "Load coupons error:",
@@ -203,6 +232,99 @@ export default function AdminCoupons() {
     );
   }
 
+  function updateTierDraft(id, field, value) {
+    setTierDrafts((current) => ({
+      ...current,
+      [id]: { ...current[id], [field]: value },
+    }));
+  }
+
+  async function handleSaveTier(tier) {
+    const draft = tierDrafts[tier.id];
+
+    if (!draft) {
+      return;
+    }
+
+    setSavingTier(tier.id);
+    setError("");
+    setNotice("");
+
+    try {
+      await updateRewardTier(tier.id, {
+        minOrderTotal: draft.minOrderTotal,
+        rewardAmount: draft.rewardAmount,
+      });
+
+      setNotice("تم تحديث الشريحة.");
+      await loadAll();
+    } catch (tierError) {
+      console.error("Save reward tier error:", tierError);
+
+      setError(tierError?.message || "تعذر تحديث الشريحة.");
+    } finally {
+      setSavingTier("");
+    }
+  }
+
+  async function handleToggleTier(tier) {
+    setError("");
+    setNotice("");
+
+    try {
+      await updateRewardTier(tier.id, { active: !tier.active });
+      await loadAll();
+    } catch (tierError) {
+      console.error("Toggle reward tier error:", tierError);
+
+      setError(tierError?.message || "تعذر تحديث الشريحة.");
+    }
+  }
+
+  async function handleDeleteTier(tier) {
+    if (!window.confirm(`حذف شريحة ${formatPrice(tier.min_order_total)} ج.م؟`)) {
+      return;
+    }
+
+    setError("");
+    setNotice("");
+
+    try {
+      await deleteRewardTier(tier.id);
+      setNotice("تم حذف الشريحة.");
+      await loadAll();
+    } catch (tierError) {
+      console.error("Delete reward tier error:", tierError);
+
+      setError(tierError?.message || "تعذر حذف الشريحة.");
+    }
+  }
+
+  async function handleCreateTier(event) {
+    event.preventDefault();
+
+    setSavingTier("new");
+    setError("");
+    setNotice("");
+
+    try {
+      await createRewardTier({
+        minOrderTotal: tierForm.minOrderTotal,
+        rewardAmount: tierForm.rewardAmount,
+      });
+
+      setNotice("تمت إضافة الشريحة.");
+      setTierForm({ minOrderTotal: "", rewardAmount: "" });
+      await loadAll();
+    } catch (tierError) {
+      console.error("Create reward tier error:", tierError);
+
+      setError(tierError?.message || "تعذر إضافة الشريحة.");
+    } finally {
+      setSavingTier("");
+    }
+  }
+
   function copyCode(code) {
     try {
       navigator.clipboard?.writeText(code);
@@ -292,46 +414,14 @@ export default function AdminCoupons() {
             كوبون المكافأة بعد الشراء
           </h2>
           <p className="admin-coupons-empty">
-            العميل اللي يعمل أوردر بالحد المؤهل بيتصدر له كوبون
-            تلقائيًا، مربوط برقم موبايله، يستخدمه في أوردر تاني مرة واحدة.
+            العميل اللي أوردره يوصل مرحلة الاستلام بيتصدر له كوبون
+            حسب شريحة قيمة الأوردر، مربوط برقم موبايله، يستخدمه في أوردر تاني مرة واحدة.
           </p>
           {rewardSettings ? (
             <form
               className="admin-coupons-form"
               onSubmit={handleSaveSettings}
             >
-              <div className="admin-coupons-field">
-                <label htmlFor="reward-amount">
-                  قيمة الكوبون (ج.م)
-                </label>
-                <input
-                  id="reward-amount"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={rewardSettings.reward_amount}
-                  onChange={(event) =>
-                    updateRewardField("reward_amount", event.target.value)
-                  }
-                />
-              </div>
-
-              <div className="admin-coupons-field">
-                <label htmlFor="reward-qualifying">
-                  أقل قيمة أوردر يكافئ (ج.م)
-                </label>
-                <input
-                  id="reward-qualifying"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={rewardSettings.qualifying_total}
-                  onChange={(event) =>
-                    updateRewardField("qualifying_total", event.target.value)
-                  }
-                />
-              </div>
-
               <div className="admin-coupons-field">
                 <label htmlFor="reward-min">
                   أقل قيمة أوردر يقبل الكوبون (ج.م)
@@ -375,12 +465,28 @@ export default function AdminCoupons() {
                     updateRewardField("issue_stage", event.target.value)
                   }
                 >
+                  <option value="delivered">
+                    عند استلام الأوردر (الافتراضي)
+                  </option>
                   <option value="confirmed">
                     عند تأكيد الأوردر (اعتماد الشحن المقدم)
                   </option>
-                  <option value="delivered">
-                    عند تسليم الأوردر
-                  </option>
+                </select>
+              </div>
+
+              <div className="admin-coupons-field">
+                <label htmlFor="reward-cancel">
+                  لو الأوردر اتلغي أو اترجع
+                </label>
+                <select
+                  id="reward-cancel"
+                  value={rewardSettings.cancel_on_cancel ? "yes" : "no"}
+                  onChange={(event) =>
+                    updateRewardField("cancel_on_cancel", event.target.value === "yes")
+                  }
+                >
+                  <option value="yes">الكوبون يتلغي (لو لسه ماستخدمش)</option>
+                  <option value="no">الكوبون يفضل زي ما هو</option>
                 </select>
               </div>
 
@@ -413,6 +519,148 @@ export default function AdminCoupons() {
           )}
         </section>
 
+        {/* ================= REWARD TIERS ================= */}
+        <section className="admin-coupons-card">
+          <h2>
+            شرائح المكافأة
+          </h2>
+          <p className="admin-coupons-empty">
+            أعلى شريحة يتحقق فيها الشرط هي اللي بتتطبق. تقدر تعدّل الأرقام أو تضيف شريحة جديدة في أي وقت.
+          </p>
+          {rewardTiers.length === 0 ? (
+            <p className="admin-coupons-empty">
+              مفيش شرائح لسه.
+            </p>
+          ) : (
+            <div className="admin-coupons-table-wrap">
+              <table className="admin-coupons-table">
+                <thead>
+                  <tr>
+                    <th>أقل قيمة أوردر (ج.م)</th>
+                    <th>قيمة الكوبون (ج.م)</th>
+                    <th>الحالة</th>
+                    <th>تعديل</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rewardTiers.map((tier) => (
+                    <tr key={tier.id}>
+                      <td>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          className="admin-coupons-inline-input"
+                          value={tierDrafts[tier.id]?.minOrderTotal ?? ""}
+                          onChange={(event) =>
+                            updateTierDraft(tier.id, "minOrderTotal", event.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          className="admin-coupons-inline-input"
+                          value={tierDrafts[tier.id]?.rewardAmount ?? ""}
+                          onChange={(event) =>
+                            updateTierDraft(tier.id, "rewardAmount", event.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <span
+                          className={
+                            tier.active
+                              ? "admin-coupons-badge active"
+                              : "admin-coupons-badge"
+                          }
+                        >
+                          {tier.active ? "شغالة" : "موقوفة"}
+                        </span>
+                      </td>
+                      <td className="admin-coupons-tier-actions">
+                        <button
+                          type="button"
+                          className="admin-coupons-toggle"
+                          onClick={() => handleSaveTier(tier)}
+                          disabled={savingTier === tier.id}
+                        >
+                          {savingTier === tier.id ? "..." : "حفظ"}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-coupons-toggle"
+                          onClick={() => handleToggleTier(tier)}
+                        >
+                          {tier.active ? "إيقاف" : "تشغيل"}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-coupons-toggle"
+                          onClick={() => handleDeleteTier(tier)}
+                        >
+                          حذف
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <form
+            className="admin-coupons-form admin-coupons-tier-add"
+            onSubmit={handleCreateTier}
+          >
+            <div className="admin-coupons-field">
+              <label htmlFor="tier-min">
+                شريحة جديدة: أقل قيمة أوردر (ج.م)
+              </label>
+              <input
+                id="tier-min"
+                type="number"
+                min="1"
+                step="1"
+                value={tierForm.minOrderTotal}
+                onChange={(event) =>
+                  setTierForm((current) => ({
+                    ...current,
+                    minOrderTotal: event.target.value,
+                  }))
+                }
+                placeholder="5000"
+              />
+            </div>
+            <div className="admin-coupons-field">
+              <label htmlFor="tier-amount">
+                قيمة الكوبون (ج.م)
+              </label>
+              <input
+                id="tier-amount"
+                type="number"
+                min="1"
+                step="1"
+                value={tierForm.rewardAmount}
+                onChange={(event) =>
+                  setTierForm((current) => ({
+                    ...current,
+                    rewardAmount: event.target.value,
+                  }))
+                }
+                placeholder="1300"
+              />
+            </div>
+            <div className="admin-coupons-actions">
+              <button type="submit" disabled={savingTier === "new"}>
+                {savingTier === "new" ? "جاري الإضافة..." : "إضافة شريحة"}
+              </button>
+            </div>
+          </form>
+        </section>
+
         {/* ================= REWARD COUPONS ================= */}
         <section className="admin-coupons-card">
           <h2>
@@ -431,6 +679,7 @@ export default function AdminCoupons() {
                     <th>الموبايل</th>
                     <th>أوردر الشراء</th>
                     <th>القيمة</th>
+                    <th>الشريحة</th>
                     <th>أقل أوردر</th>
                     <th>ينتهي</th>
                     <th>الحالة</th>
@@ -456,6 +705,11 @@ export default function AdminCoupons() {
                         {coupon.issued_order_number || "-"}
                       </td>
                       <td>{formatPrice(coupon.discount_amount)} ج.م</td>
+                      <td>
+                        {coupon.issued_tier_min
+                          ? `${formatPrice(coupon.issued_tier_min)} ج.م`
+                          : "-"}
+                      </td>
                       <td>{formatPrice(coupon.min_order_total)} ج.م</td>
                       <td>{formatDate(coupon.valid_until)}</td>
                       <td>

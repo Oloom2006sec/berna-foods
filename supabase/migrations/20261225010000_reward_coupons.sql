@@ -1,58 +1,94 @@
 -- ============================================================
 -- كوبونات المكافأة (٢٥ ديسمبر)
 --
--- محمد رفض الخصم الفوري. المطلوب: العميل يشتري بأوردر مؤهل
--- (٣٠٠٠ افتراضيًا) فيتصدر له كوبون ١٠٠٠ صالح ٤٥ يوم، يستخدمه
--- في أوردر تاني، مرة واحدة.
---
--- وقت الإصدار (تأكيد الأوردر ولا التسليم) والحد الأدنى للاستخدام
--- إعدادات في الداتابيز، تتغير من الأدمن من غير نشر.
+-- قرار محمد (٢٥ ديسمبر):
+--   * الكوبون يتصدر بعد استلام الأوردر (delivered)، مش بعد التحويل.
+--     لو الأوردر اتأكد بعد كده أو اترجع، الكوبون يتلغي لو لسه ماستخدمش.
+--   * المكافأة مستويات على قيمة الأوردر:
+--       ٢٠٠٠+  → ٤٠٠
+--       ٣٠٠٠+  → ٧٠٠
+--       ٤٠٠٠+  → ١٠٠٠
+--     كلها صالحة ٤٥ يوم، مرة لكل موبايل، وتُستخدم على أوردر ٢٠٠٠+.
+--   * الشرائح والحد الأدنى للاستخدام والصلاحية كلها تتعدل من الأدمن.
 -- ============================================================
 
 -- ============================================================
--- 1) أعمدة الكوبون: مصدره والأوردر اللي جابه
+-- 1) أعمدة الكوبون: مصدره والأوردر اللي جابه والشريحة اللي جابته
 -- ============================================================
 
 alter table public.coupons
   add column if not exists source text not null default 'manual',
   add column if not exists issued_order_number text,
   add column if not exists issued_phone text,
-  add column if not exists issued_at timestamptz;
+  add column if not exists issued_at timestamptz,
+  add column if not exists issued_tier_min numeric(10, 2);
 
 comment on column public.coupons.source is
-  'manual = الأدمن عمله، reward = اتصدر تلقائيًا بعد أوردر مؤهل.';
+  'manual = الأدمن عمله، reward = اتصدر تلقائيًا بعد أوردر مستلم.';
 
--- كوبون واحد بالكتير لكل أوردر
+comment on column public.coupons.issued_tier_min is
+  'حد الشريحة اللي جابت الكوبون (٢٠٠٠/٣٠٠٠/٤٠٠٠) وقت الإصدار.';
+
 create unique index if not exists coupons_reward_order_uniq
   on public.coupons (issued_order_number)
   where issued_order_number is not null;
 
 -- ============================================================
--- 2) إعدادات المكافأة (صف واحد، بيتعدل من الأدمن)
+-- 2) إعدادات المكافأة (صف واحد)
 -- ============================================================
 
 create table if not exists public.reward_coupon_settings (
   id text primary key default 'default',
   enabled boolean not null default true,
-  reward_amount numeric(10, 2) not null default 1000 check (reward_amount > 0),
-  qualifying_total numeric(10, 2) not null default 3000 check (qualifying_total >= 0),
-  min_order_total numeric(10, 2) not null default 3000 check (min_order_total >= 0),
+  -- أقل قيمة أوردر يقبل الكوبون
+  min_order_total numeric(10, 2) not null default 2000 check (min_order_total >= 0),
   valid_days integer not null default 45 check (valid_days between 1 and 365),
-  issue_stage text not null default 'confirmed'
-    check (issue_stage in ('confirmed', 'delivered')),
+  issue_stage text not null default 'delivered'
+    check (issue_stage in ('delivered', 'confirmed')),
+  cancel_on_cancel boolean not null default true,
   updated_at timestamptz not null default now()
 );
 
 comment on table public.reward_coupon_settings is
-  'إعدادات كوبون المكافأة. qualifying_total = أقل قيمة أوردر يكافئ، min_order_total = أقل قيمة أوردر يقبل الكوبون.';
+  'إعدادات كوبون المكافأة: أقل أوردر يقبل الكوبون، الصلاحية، وقت الإصدار، وإلغاء الكوبون لو الأوردر اتلغي.';
 
 insert into public.reward_coupon_settings (id)
 values ('default')
 on conflict (id) do nothing;
 
+-- ============================================================
+-- 3) شرائح المكافأة (تتعدل من الأدمن)
+-- ============================================================
+
+create table if not exists public.reward_coupon_tiers (
+  id uuid primary key default gen_random_uuid(),
+  min_order_total numeric(10, 2) not null check (min_order_total > 0),
+  reward_amount numeric(10, 2) not null check (reward_amount > 0),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (min_order_total)
+);
+
+comment on table public.reward_coupon_tiers is
+  'شرائح المكافأة: أقل قيمة أوردر → قيمة الكوبون. الأعلى اللي يتحقق هو اللي بيتطبق.';
+
+insert into public.reward_coupon_tiers (min_order_total, reward_amount)
+values (2000, 400), (3000, 700), (4000, 1000)
+on conflict (min_order_total) do nothing;
+
+-- ============================================================
+-- 4) الصلاحيات: الأدمن بس
+-- ============================================================
+
 alter table public.reward_coupon_settings enable row level security;
+alter table public.reward_coupon_tiers enable row level security;
+
 revoke all on public.reward_coupon_settings from anon;
+revoke all on public.reward_coupon_tiers from anon;
+
 grant select, update on public.reward_coupon_settings to authenticated;
+grant select, insert, update, delete on public.reward_coupon_tiers to authenticated;
 
 drop policy if exists "Admins read reward settings" on public.reward_coupon_settings;
 create policy "Admins read reward settings"
@@ -67,8 +103,33 @@ create policy "Admins update reward settings"
   using (true)
   with check (true);
 
+drop policy if exists "Admins read reward tiers" on public.reward_coupon_tiers;
+create policy "Admins read reward tiers"
+  on public.reward_coupon_tiers for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Admins create reward tiers" on public.reward_coupon_tiers;
+create policy "Admins create reward tiers"
+  on public.reward_coupon_tiers for insert
+  to authenticated
+  with check (true);
+
+drop policy if exists "Admins update reward tiers" on public.reward_coupon_tiers;
+create policy "Admins update reward tiers"
+  on public.reward_coupon_tiers for update
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "Admins delete reward tiers" on public.reward_coupon_tiers;
+create policy "Admins delete reward tiers"
+  on public.reward_coupon_tiers for delete
+  to authenticated
+  using (true);
+
 -- ============================================================
--- 3) إصدار الكوبون
+-- 5) إصدار الكوبون حسب الشريحة
 -- ============================================================
 
 create or replace function public.issue_reward_coupon(p_order_number text)
@@ -80,6 +141,7 @@ as $$
 declare
   v_settings public.reward_coupon_settings;
   v_order public.orders;
+  v_tier public.reward_coupon_tiers;
   v_existing public.coupons;
   v_code text;
   v_row public.coupons;
@@ -100,15 +162,24 @@ begin
     return null;
   end if;
 
-  if coalesce(v_order.status, '') = 'cancelled' then
+  -- أوردر ملغي أو مرتجع = مفيش كوبون.
+  if coalesce(v_order.status, '') in ('cancelled', 'returned') then
     return null;
   end if;
 
-  if coalesce(v_order.total, 0) < v_settings.qualifying_total then
+  -- أعلى شريحة متحققة.
+  select * into v_tier
+  from public.reward_coupon_tiers
+  where active
+    and min_order_total <= coalesce(v_order.total, 0)
+  order by min_order_total desc
+  limit 1;
+
+  if not found then
     return null;
   end if;
 
-  -- الأوردر له كوبون بالفعل؟ رجّعه بدل ما تعمل واحد تاني.
+  -- كوبون واحد بالكتير لكل أوردر.
   select * into v_existing
   from public.coupons
   where issued_order_number = p_order_number
@@ -126,25 +197,27 @@ begin
   insert into public.coupons (
     code, discount_amount, min_order_total, valid_from, valid_until,
     max_uses, per_customer_limit, allow_with_offers, active, note,
-    source, issued_order_number, issued_phone, issued_at
+    source, issued_order_number, issued_phone, issued_at, issued_tier_min
   )
   values (
     v_code,
-    v_settings.reward_amount,
+    v_tier.reward_amount,
     v_settings.min_order_total,
     now(),
     now() + make_interval(days => v_settings.valid_days),
-    -- مفيش حد كلي: الكوبون مربوط بموبايل واحد ومرة واحدة له،
-    -- فالرسالة اللي تظهر له "اتستخدم قبل كده" أوضح من "خلص عدده".
+    -- مفيش حد كلي: الكوبون شخصي ومرة واحدة لصاحبه،
+    -- فالرسالة اللي تظهر له "اتستخدم قبل كده" أوضح.
     null,
     1,
     true,
     true,
-    'كوبون مكافأة على أوردر ' || p_order_number,
+    'كوبون مكافأة على أوردر ' || p_order_number ||
+      ' (شريحة ' || trim(to_char(v_tier.min_order_total, 'FM999999990')) || ')',
     'reward',
     p_order_number,
     public.normalize_phone(v_order.customer_phone),
-    now()
+    now(),
+    v_tier.min_order_total
   )
   returning * into v_row;
 
@@ -155,7 +228,35 @@ $$;
 revoke all on function public.issue_reward_coupon(text) from anon;
 
 -- ============================================================
--- 4) متى يتصدر: على تأكيد الأوردر أو على التسليم (من الإعدادات)
+-- 6) إلغاء الكوبون لو الأوردر اتلغي أو اترجع (لو لسه ماستخدمش)
+-- ============================================================
+
+create or replace function public.cancel_reward_coupon(p_order_number text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer := 0;
+begin
+  update public.coupons
+  set active = false,
+      updated_at = now()
+  where issued_order_number = p_order_number
+    and used_count = 0
+    and active;
+
+  get diagnostics v_count = row_count;
+
+  return v_count > 0;
+end;
+$$;
+
+revoke all on function public.cancel_reward_coupon(text) from anon;
+
+-- ============================================================
+-- 7) متى يتصدر ومتى يتلغي
 -- ============================================================
 
 create or replace function public.orders_reward_coupon()
@@ -165,23 +266,32 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_stage text;
+  v_settings public.reward_coupon_settings;
 begin
-  select issue_stage into v_stage
+  select * into v_settings
   from public.reward_coupon_settings
   where id = 'default';
 
-  if v_stage is null then
+  if not found then
     return new;
   end if;
 
-  if v_stage = 'confirmed'
-     and new.payment_status = 'deposit_paid'
-     and coalesce(old.payment_status, '') <> 'deposit_paid' then
+  -- أوردر ملغي/مرتجع: الكوبون يتلغي لو لسه ماستخدمش.
+  if coalesce(new.status, '') in ('cancelled', 'returned')
+     and coalesce(old.status, '') not in ('cancelled', 'returned') then
+    if v_settings.cancel_on_cancel then
+      perform public.cancel_reward_coupon(new.order_number);
+    end if;
+    return new;
+  end if;
+
+  if v_settings.issue_stage = 'delivered'
+     and new.status = 'delivered'
+     and coalesce(old.status, '') <> 'delivered' then
     perform public.issue_reward_coupon(new.order_number);
-  elsif v_stage = 'delivered'
-        and new.status = 'delivered'
-        and coalesce(old.status, '') <> 'delivered' then
+  elsif v_settings.issue_stage = 'confirmed'
+        and new.payment_status = 'deposit_paid'
+        and coalesce(old.payment_status, '') <> 'deposit_paid' then
     perform public.issue_reward_coupon(new.order_number);
   end if;
 
@@ -197,7 +307,7 @@ create trigger orders_issue_reward_coupon
   execute function public.orders_reward_coupon();
 
 -- ============================================================
--- 5) العميل يشوف كوبونه في صفحة تتبع الطلب (برقم الأوردر + الموبايل)
+-- 8) العميل يشوف كوبونه في صفحة تتبع الطلب
 -- ============================================================
 
 create or replace function public.get_order_reward_coupon(
@@ -244,7 +354,8 @@ begin
     'min_order_total', v_coupon.min_order_total,
     'valid_until', v_coupon.valid_until,
     'used', v_coupon.used_count > 0,
-    'active', v_coupon.active
+    'active', v_coupon.active,
+    'tier_min', v_coupon.issued_tier_min
   );
 end;
 $$;

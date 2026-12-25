@@ -298,21 +298,12 @@ export async function getRewardSettings() {
 export async function saveRewardSettings(patch) {
   const payload = {
     enabled: Boolean(patch.enabled),
-    reward_amount: Number(patch.reward_amount || 0),
-    qualifying_total: Number(patch.qualifying_total || 0),
     min_order_total: Number(patch.min_order_total || 0),
     valid_days: Number(patch.valid_days || 0),
-    issue_stage: patch.issue_stage === "delivered" ? "delivered" : "confirmed",
+    issue_stage: patch.issue_stage === "confirmed" ? "confirmed" : "delivered",
+    cancel_on_cancel: patch.cancel_on_cancel !== false,
     updated_at: new Date().toISOString(),
   };
-
-  if (!Number.isFinite(payload.reward_amount) || payload.reward_amount <= 0) {
-    throw new Error("قيمة كوبون المكافأة لازم تكون أكبر من صفر.");
-  }
-
-  if (!Number.isFinite(payload.qualifying_total) || payload.qualifying_total < 0) {
-    throw new Error("حد الأوردر المؤهل غير صالح.");
-  }
 
   if (!Number.isFinite(payload.min_order_total) || payload.min_order_total < 0) {
     throw new Error("الحد الأدنى لاستخدام الكوبون غير صالح.");
@@ -406,4 +397,124 @@ export async function getOrderRewardCoupon(orderNumber, phone) {
   }
 
   return data || null;
+}
+
+/*
+  ==========================================
+  شرائح المكافأة: أقل أوردر → قيمة الكوبون
+  ==========================================
+*/
+
+export async function listRewardTiers() {
+  const { data, error } = await supabase
+    .from("reward_coupon_tiers")
+    .select("*")
+    .order("min_order_total", { ascending: true });
+
+  if (error) {
+    console.error("List reward tiers error:", error);
+
+    throw new Error(
+      error.message || "تعذر تحميل شرائح المكافأة."
+    );
+  }
+
+  return data || [];
+}
+
+function validateTier(minOrderTotal, rewardAmount) {
+  const minimum = Number(minOrderTotal || 0);
+  const amount = Number(rewardAmount || 0);
+
+  if (!Number.isFinite(minimum) || minimum <= 0) {
+    throw new Error("حد الشريحة لازم يكون أكبر من صفر.");
+  }
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error("قيمة الكوبون لازم تكون أكبر من صفر.");
+  }
+
+  if (amount >= minimum) {
+    throw new Error("قيمة الكوبون لازم تكون أقل من حد الشريحة.");
+  }
+
+  return { minimum, amount };
+}
+
+export async function createRewardTier({ minOrderTotal, rewardAmount }) {
+  const { minimum, amount } = validateTier(minOrderTotal, rewardAmount);
+
+  const { data, error } = await supabase
+    .from("reward_coupon_tiers")
+    .insert({
+      min_order_total: minimum,
+      reward_amount: amount,
+      active: true,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Create reward tier error:", error);
+
+    if (error.code === "23505") {
+      throw new Error("فيه شريحة بنفس الحد ده بالفعل.");
+    }
+
+    throw new Error(error.message || "تعذر إضافة الشريحة.");
+  }
+
+  return data;
+}
+
+export async function updateRewardTier(id, patch) {
+  const payload = {
+    updated_at: new Date().toISOString(),
+  };
+
+  if (patch.minOrderTotal !== undefined || patch.rewardAmount !== undefined) {
+    const { minimum, amount } = validateTier(
+      patch.minOrderTotal,
+      patch.rewardAmount
+    );
+
+    payload.min_order_total = minimum;
+    payload.reward_amount = amount;
+  }
+
+  if (patch.active !== undefined) {
+    payload.active = Boolean(patch.active);
+  }
+
+  const { data, error } = await supabase
+    .from("reward_coupon_tiers")
+    .update(payload)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Update reward tier error:", error);
+
+    if (error.code === "23505") {
+      throw new Error("فيه شريحة بنفس الحد ده بالفعل.");
+    }
+
+    throw new Error(error.message || "تعذر تحديث الشريحة.");
+  }
+
+  return data;
+}
+
+export async function deleteRewardTier(id) {
+  const { error } = await supabase
+    .from("reward_coupon_tiers")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Delete reward tier error:", error);
+
+    throw new Error(error.message || "تعذر حذف الشريحة.");
+  }
 }

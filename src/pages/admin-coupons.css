@@ -202,3 +202,26 @@
   font-size: 13px;
   line-height: 1.8;
 }
+
+.admin-coupons-inline-input {
+  width: 90px;
+  padding: 6px 8px;
+  border: 1px solid #e3d6b6;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: center;
+  background: #fffdf7;
+}
+
+.admin-coupons-tier-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-coupons-tier-add {
+  margin-top: 14px;
+  border-top: 1px dashed #e3d6b6;
+  padding-top: 14px;
+}
