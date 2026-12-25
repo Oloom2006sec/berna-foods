@@ -559,7 +559,7 @@ export default function AdminOrders() {
         ? [
             `🎉 مبروك! كسبت كوبون مشتريات بقيمة ${formatPrice(rewardCoupon.discount_amount)} ج.م — تقدر تستخدمه أنت أو حد من حبايبك.`,
             `كود الكوبون: ${rewardCoupon.code}`,
-            `صالح لحد ${rewardCoupon.valid_until ? new Date(rewardCoupon.valid_until).toLocaleDateString("ar-EG") : "بدون حد"} — على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر، مرة واحدة، ومربوط برقم الموبايل اللي طلبت بيه.`,
+            `صالح لحد ${rewardCoupon.valid_until ? new Date(rewardCoupon.valid_until).toLocaleDateString("ar-EG") : "بدون حد"} — على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر، ومرة واحدة بس.`,
           ]
         : [];
 
