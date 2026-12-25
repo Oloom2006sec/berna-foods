@@ -36,7 +36,7 @@ create table if not exists public.reward_coupon_settings (
   enabled boolean not null default true,
   reward_amount numeric(10, 2) not null default 1000 check (reward_amount > 0),
   qualifying_total numeric(10, 2) not null default 3000 check (qualifying_total >= 0),
-  min_order_total numeric(10, 2) not null default 1500 check (min_order_total >= 0),
+  min_order_total numeric(10, 2) not null default 3000 check (min_order_total >= 0),
   valid_days integer not null default 45 check (valid_days between 1 and 365),
   issue_stage text not null default 'confirmed'
     check (issue_stage in ('confirmed', 'delivered')),
