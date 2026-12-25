@@ -1,7 +1,7 @@
 import { supabase } from "../lib/supabase";
 import { trackPurchase } from "../utils/metaPixel";
 
-/* الجدية = قيمة الشحن المقدم. */
+/* قيمة الشحن بتتحول لتأكيد الأوردر. */
 
 /*
   ==========================================
@@ -261,7 +261,7 @@ export async function createOrder(orderData) {
           "deposit_required",
 
         payment_method:
-          "١٠٠ جنيه شحن مقدم عند التحويل + الباقي كاش عند الاستلام",
+          "تحويل ١٠٠ جنيه شحن لتأكيد الأوردر + الباقي كاش عند الاستلام",
 
         /*
           ==============================

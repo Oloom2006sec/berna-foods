@@ -557,16 +557,16 @@ export default function AdminOrders() {
     const couponLines =
       rewardCoupon && Number(rewardCoupon.used_count || 0) === 0
         ? [
-            `🎁 وكمان كسبت كوبون مشتريات: ${rewardCoupon.code}`,
-            `كوبون مشترياتك بـ ${formatPrice(rewardCoupon.discount_amount)} ج.م على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر.`,
-            `صالح لحد ${rewardCoupon.valid_until ? new Date(rewardCoupon.valid_until).toLocaleDateString("ar-EG") : "بدون حد"} — مرة واحدة، ومربوط برقم الموبايل اللي طلبت بيه.`,
+            `🎉 مبروك! كسبت كوبون مشتريات بقيمة ${formatPrice(rewardCoupon.discount_amount)} ج.م — تقدر تستخدمه أنت أو حد من حبايبك.`,
+            `كود الكوبون: ${rewardCoupon.code}`,
+            `صالح لحد ${rewardCoupon.valid_until ? new Date(rewardCoupon.valid_until).toLocaleDateString("ar-EG") : "بدون حد"} — على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر، مرة واحدة، ومربوط برقم الموبايل اللي طلبت بيه.`,
           ]
         : [];
 
     const message = [
       `أهلًا ${order.customer_name || ""}،`,
       `تم اعتماد جدية الحجز وتأكيد طلبك رقم ${order.order_number}.`,
-      "سيتم شحن الطلب خلال يومي عمل من تاريخ استلام الشحن المقدم.",
+      "سيتم شحن الطلب خلال يومي عمل من تاريخ استلام قيمة الشحن.",
       ...couponLines,
       `تتبع طلبك من هنا (هتحتاج رقم الموبايل اللي طلبت بيه): ${trackingUrl}`,
       "في حالة إرجاع الطلب يتحمل العميل قيمة الشحن.",
@@ -616,8 +616,8 @@ export default function AdminOrders() {
     const couponLines =
       rewardCoupon && rewardCoupon.active && Number(rewardCoupon.used_count || 0) === 0
         ? [
-            `🎁 وكمان كسبت كوبون مشتريات: ${rewardCoupon.code}`,
-            `كوبون مشترياتك بـ ${formatPrice(rewardCoupon.discount_amount)} ج.م على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر.`,
+            `🎉 مبروك! كسبت كوبون مشتريات بقيمة ${formatPrice(rewardCoupon.discount_amount)} ج.م — تقدر تستخدمه أنت أو حد من حبايبك.`,
+            `كود الكوبون: ${rewardCoupon.code}`,
             `صالح لحد ${rewardCoupon.valid_until ? new Date(rewardCoupon.valid_until).toLocaleDateString("ar-EG") : "بدون حد"} — مرة واحدة، ومربوط برقم الموبايل اللي طلبت بيه.`,
             "وكل ما الأوردر كبر، الكوبون اللي تكسبه بيكبر.",
           ]

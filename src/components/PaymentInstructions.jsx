@@ -10,13 +10,13 @@ export default function PaymentInstructions({
 
       {amountLabel && (
         <p className="payment-instructions-amount">
-          الشحن المقدم (تدفعه الآن):{" "}
+          لتأكيد الأوردر — يرجى تحويل قيمة الشحن ١٠٠ جنيه:{" "}
           <strong>{amountLabel}</strong>
         </p>
       )}
 
       <p className="payment-instructions-steps">
-        اختر إنستاباي أو فودافون كاش، وحوّل قيمة الشحن المقدم باستخدام الرقم أو الباركود المناسب.
+        اختر إنستاباي أو فودافون كاش، وحوّل قيمة الشحن ١٠٠ جنيه باستخدام الرقم أو الباركود المناسب.
       </p>
 
       <div className="payment-instructions-copy">

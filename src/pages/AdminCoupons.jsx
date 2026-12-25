@@ -469,7 +469,7 @@ export default function AdminCoupons() {
                     عند استلام الأوردر (الافتراضي)
                   </option>
                   <option value="confirmed">
-                    عند تأكيد الأوردر (اعتماد الشحن المقدم)
+                    عند تأكيد الأوردر (اعتماد تحويل الشحن)
                   </option>
                 </select>
               </div>

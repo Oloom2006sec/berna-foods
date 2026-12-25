@@ -41,7 +41,7 @@ import {
 
 
 
-/* جدية الحجز = قيمة الشحن المقدم (الشحن ١٠٠ جنيه لكل المحافظات). */
+/* قيمة الشحن ١٠٠ جنيه لكل المحافظات، بتتحول لتأكيد الأوردر. */
 const CUSTOMER_DETAILS_STORAGE_KEY = "berna-customer-details";
 const EMPTY_CUSTOMER_DETAILS = {
   name: "",
@@ -1378,17 +1378,17 @@ export default function Checkout() {
       `*قيمة المنتجات:* ${formatPrice(submittedOrder.subtotal)} ${STORE_CONFIG.currency}`,
       `*الشحن:* ${shippingText}`,
       `*الإجمالي شامل الشحن:* ${formatPrice(submittedOrder.total)} ${STORE_CONFIG.currency}`,
-      `*الشحن المقدم (تدفعه الآن):* ${formatPrice(submittedOrder.depositAmount)} ${STORE_CONFIG.currency}`,
+      `*الشحن (تحوّله لتأكيد الأوردر):* ${formatPrice(submittedOrder.depositAmount)} ${STORE_CONFIG.currency}`,
       `*المتبقي عند الاستلام:* ${formatPrice(submittedOrder.remainingAmount)} ${STORE_CONFIG.currency}`,
       "",
       ...(customer.notes ? [`*ملاحظات:* ${customer.notes}`, ""] : []),
-      "برجاء تحويل قيمة الشحن المقدم، ثم إرسال صورة الإيصال في هذه المحادثة.",
+      "لتأكيد الأوردر — يرجى تحويل قيمة الشحن ١٠٠ جنيه، ثم إرسال صورة الإيصال في هذه المحادثة.",
       "",
       "لمتابعة حالة طلبك، استخدم الرابط التالي:",
       `${window.location.origin}/track-order?order=${encodeURIComponent(
         submittedOrder.orderNumber
       )}`,
-      "بعد اعتماد الشحن المقدم سيتم تأكيد الطلب وشحنه خلال يومي عمل.",
+      "بعد اعتماد التحويل سيتم تأكيد الطلب وشحنه خلال يومي عمل.",
       "",
       "شكرًا لاختياركم بيرنا فوودز ❤️",
     ].join("\n");
@@ -1485,7 +1485,7 @@ export default function Checkout() {
             <p>
               تم تسجيل طلبك بنجاح.
               <br />
-              برجاء تحويل قيمة الشحن المقدم ورفع الإيصال لإتمام الطلب.
+              لتأكيد الأوردر — يرجى تحويل قيمة الشحن ١٠٠ جنيه ورفع الإيصال.
               <br />
               بعد اعتماد الدفع سيتم شحن الطلب خلال يومي عمل.
             </p>
@@ -1520,7 +1520,7 @@ export default function Checkout() {
 
               <span>●</span>
 
-              في انتظار دفع الشحن المقدم
+              في انتظار تحويل قيمة الشحن
 
             </div>
 
@@ -1580,7 +1580,7 @@ export default function Checkout() {
 
                   <span>
 
-                    الشحن المقدم (تدفعه الآن)
+                    الشحن المطلوب لتأكيد الأوردر
 
                   </span>
 
@@ -1644,7 +1644,7 @@ export default function Checkout() {
 
                   </strong>{" "}
 
-                  تحويل الشحن المقدم، والباقي كاش عند استلام الطلب.
+                  تحويل قيمة الشحن لتأكيد الأوردر، والباقي كاش عند استلام الطلب.
                 </div>
 
                 <PaymentInstructions
@@ -2484,7 +2484,7 @@ export default function Checkout() {
 
                   <p>
 
-                    تدفع ١٠٠ جنيه شحن مقدم، والباقي كاش عند الاستلام.
+                    لتأكيد الأوردر — يرجى تحويل قيمة الشحن ١٠٠ جنيه، والباقي كاش عند الاستلام.
 
                   </p>
 
@@ -2514,7 +2514,7 @@ export default function Checkout() {
 
                   <strong>
 
-                    ١٠٠ جنيه شحن مقدم + الباقي كاش عند الاستلام
+                    تحويل ١٠٠ جنيه شحن لتأكيد الأوردر + الباقي كاش عند الاستلام
 
                   </strong>
 
@@ -2522,7 +2522,7 @@ export default function Checkout() {
 
                   <small>
 
-                    يتم تحويل قيمة الشحن المقدم وإرسال
+                    يتم تحويل قيمة الشحن وإرسال
                     إيصال التحويل لمراجعة الإدارة.
 
                   </small>
@@ -3255,7 +3255,7 @@ return (
 
                   <span>
 
-                    الشحن المقدم (تدفعه الآن)
+                    الشحن المطلوب لتأكيد الأوردر
 
                   </span>
 
@@ -3343,7 +3343,7 @@ return (
 
                 </strong>{" "}
 
-                تحويل الشحن المقدم، والباقي كاش عند الاستلام.
+                تحويل قيمة الشحن لتأكيد الأوردر، والباقي كاش عند الاستلام.
 
 
 
