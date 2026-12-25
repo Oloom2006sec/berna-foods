@@ -616,8 +616,8 @@ export default function AdminOrders() {
     const couponLines =
       rewardCoupon && rewardCoupon.active && Number(rewardCoupon.used_count || 0) === 0
         ? [
-            `🎁 وكمان كسبت كوبون مكافأة: ${rewardCoupon.code}`,
-            `قيمته ${formatPrice(rewardCoupon.discount_amount)} ج.م على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر.`,
+            `🎁 وكمان كسبت كوبون مشتريات: ${rewardCoupon.code}`,
+            `كوبون مشترياتك بـ ${formatPrice(rewardCoupon.discount_amount)} ج.م على أوردر من ${formatPrice(rewardCoupon.min_order_total)} ج.م أو أكتر.`,
             `صالح لحد ${rewardCoupon.valid_until ? new Date(rewardCoupon.valid_until).toLocaleDateString("ar-EG") : "بدون حد"} — مرة واحدة، ومربوط برقم الموبايل اللي طلبت بيه.`,
             "وكل ما الأوردر كبر، الكوبون اللي تكسبه بيكبر.",
           ]
