@@ -1101,7 +1101,7 @@ function getVariantText(item) {
                   dir="rtl"
                 >
                   <h2>
-                    🎁 كوبون مكافأتك
+                    🎁 كوبون مشترياتك
                   </h2>
                   <p>
                     كودك:{" "}
@@ -1110,21 +1110,21 @@ function getVariantText(item) {
                     </strong>
                   </p>
                   <p>
-                    قيمته{" "}
+                    كوبون مشترياتك بـ{" "}
                     {formatPounds(
                       rewardCoupon.discount_amount
                     )}{" "}
-                    على أوردر من{" "}
-                    {formatPounds(
-                      rewardCoupon.min_order_total
-                    )}{" "}
-                    أو أكتر، وصالح لحد{" "}
+                    ج.م — صالح لحد{" "}
                     {rewardCoupon.valid_until
                       ? new Date(
                           rewardCoupon.valid_until
                         ).toLocaleDateString("ar-EG")
                       : "بدون حد"}
-                    .
+                    ، تستخدمه في أوردرك الجاي على أوردر من{" "}
+                    {formatPounds(
+                      rewardCoupon.min_order_total
+                    )}{" "}
+                    ج.م أو أكتر.
                   </p>
                   <p>
                     {rewardCoupon.used
